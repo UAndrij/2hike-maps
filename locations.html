@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Інтерактивна мапа України (370 локацій) — 2hike</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <style>
+    :root {
+      --bg: #F6F4EF; --surface: #FFFFFF; --ink: #122620; --ink-sec: #435750;
+      --accent: #D96B38; --accent-hover: #C05626; --petrol: #1F5C6B; --moss: #2E7D5B;
+      --border: rgba(18, 38, 32, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Onest', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .top-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-link {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    }
+    .tab-link.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .tab-link.cta { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .layout {
+      max-width: 1400px; margin: 0 auto; padding: 16px;
+      display: grid; grid-template-columns: 360px 1fr; gap: 16px;
+    }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: 740px;
+    }
+    .inp {
+      width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); font-family: inherit; font-size: 13.5px; color: var(--ink);
+    }
+    .cnt { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-sec); display: flex; justify-content: space-between; }
+    .list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; flex: 1; padding-right: 4px; }
+    .item {
+      text-align: left; width: 100%; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .item:hover { border-color: var(--accent); }
+    .item.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .item-t { font-weight: 700; font-size: 13.5px; line-height: 1.3; }
+    .item-m { font-size: 11.5px; opacity: .8; margin-top: 3px; }
+
+    .main-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .map-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+    #map { width: 100%; height: 470px; }
+    .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px; }
+    .pill {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px; background: rgba(31,92,107,.1); color: var(--petrol); margin-right: 6px;
+    }
+    h2#locTitle { font-family: 'Unbounded', sans-serif; font-size: 20px; margin: 10px 0 8px; line-height: 1.25; }
+    .desc { font-size: 14px; color: var(--ink-sec); white-space: pre-line; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px;
+      font-weight: 600; font-size: 13.5px; border: 1px solid var(--border); background: #fff; color: var(--ink);
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="top-tabs">
+      <a class="tab-link" href="./index.html">⛰️ 2D/3D Маршрути (131)</a>
+      <a class="tab-link active" href="./locations.html">🗺️ Мапа України (370 локацій)</a>
+      <a class="tab-link cta" href="./record.html">📍 Записати / Побудувати маршрут</a>
+    </div>
+    <div class="top-tabs">
+      <a class="tab-link" href="https://2hike.info/listing" target="_top">📋 Каталог житла, спотів і турів</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <input type="search" id="qInp" class="inp" placeholder="Пошук серед 370 локацій (Дністер, замок, озеро...)" />
+      <select id="regSel" class="inp"><option value="">Усі регіони України</option></select>
+      <select id="catSel" class="inp"><option value="">Усі категорії</option></select>
+      <div class="cnt"><span id="cntLbl">Завантаження...</span><span>2hike Map</span></div>
+      <div class="list" id="locList"></div>
+    </aside>
+
+    <section class="main-col">
+      <div class="map-card"><div id="map"></div></div>
+      <div class="detail-card" id="detailCard">
+        <div id="locBadges"></div>
+        <h2 id="locTitle">Обери точку на карті України</h2>
+        <div class="desc" id="locDesc">Натисни на будь-який маркер на карті або вибери локацію зі списку зліва, щоб прочитати опис, час на візит, доїзд та поради 2hike.</div>
+        <div class="btn-row" id="locActions" style="display:none;">
+          <a class="btn btn-primary" id="btnGmaps" href="#" target="_blank" rel="noopener">🧭 Прокласти маршрут у Google Maps ↗</a>
+          <a class="btn" href="https://2hike.info/listing" target="_top">🏡 Житло та споти поруч</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const map = L.map('map').setView([49.0, 31.2], 6);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+      const cluster = L.markerClusterGroup({ maxClusterRadius: 45 });
+      map.addLayer(cluster);
+
+      let allLocs = [];
+      let activeId = null;
+
+      function showDetail(loc) {
+        activeId = loc.id;
+        $('locBadges').innerHTML = `<span class="pill">${esc(loc.category)}</span><span class="pill">${esc(loc.region)}</span>`;
+        $('locTitle').textContent = loc.name;
+        $('locDesc').textContent = loc.description || loc.summary || '';
+        $('btnGmaps').href = loc.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`;
+        $('locActions').style.display = 'flex';
+        map.setView([loc.lat, loc.lng], Math.max(map.getZoom(), 12), { animate: true });
+        document.querySelectorAll('.item').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === loc.id));
+      }
+
+      function render() {
+        const q = $('qInp').value.trim().toLowerCase();
+        const reg = $('regSel').value;
+        const cat = $('catSel').value;
+        const filtered = allLocs.filter(l => {
+          if (reg && l.region !== reg) return false;
+          if (cat && l.category !== cat) return false;
+          if (q && !`${l.name} ${l.region} ${l.category} ${l.summary || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        $('cntLbl').textContent = `Показано ${filtered.length} із ${allLocs.length}`;
+
+        cluster.clearLayers();
+        const markers = filtered.map(l => {
+          const m = L.marker([l.lat, l.lng]);
+          m.bindPopup(`<strong>${esc(l.name)}</strong><br/><small>${esc(l.category)} · ${esc(l.region)}</small>`);
+          m.on('click', () => showDetail(l));
+          return m;
+        });
+        cluster.addLayers(markers);
+
+        $('locList').innerHTML = filtered.slice(0, 150).map(l => `
+          <button type="button" class="item${activeId === l.id ? ' active' : ''}" data-id="${l.id}">
+            <div class="item-t">${esc(l.name)}</div>
+            <div class="item-m">${esc(l.category)} · ${esc(l.region)}</div>
+          </button>
+        `).join('');
+        document.querySelectorAll('.item').forEach(b => {
+          b.onclick = () => {
+            const loc = allLocs.find(x => x.id === Number(b.dataset.id));
+            if (loc) showDetail(loc);
+          };
+        });
+      }
+
+      $('qInp').oninput = render;
+      $('regSel').onchange = render;
+      $('catSel').onchange = render;
+
+      fetch('./data/locations.json')
+        .then(r => r.json())
+        .then(d => {
+          allLocs = d.locations || [];
+          [...new Set(allLocs.map(l => l.region))].sort().forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; $('regSel').appendChild(o); });
+          [...new Set(allLocs.map(l => l.category))].sort().forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('catSel').appendChild(o); });
+          render();
+          if (allLocs[0]) showDetail(allLocs[0]);
+        });
+    })();
+  </script>
+</body>
+</html>

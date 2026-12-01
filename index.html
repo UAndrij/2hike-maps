@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D/3D Мапа маршрутів Карпат (131 трек) — 2hike</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root {
+      --bg: #F6F4EF; --bg-alt: #EDEAE1; --surface: #FFFFFF;
+      --ink: #122620; --ink-sec: #435750; --ink-muted: #6C7D76;
+      --accent: #D96B38; --accent-hover: #C05626;
+      --petrol: #1F5C6B; --moss: #2E7D5B;
+      --border: rgba(18, 38, 32, 0.11);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Onest', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .top-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-link {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+      transition: all .18s ease;
+    }
+    .tab-link:hover { border-color: var(--accent); color: var(--accent); }
+    .tab-link.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .tab-link.cta { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tab-link.cta:hover { background: var(--accent-hover); color: #fff; }
+
+    .layout {
+      display: grid; grid-template-columns: 350px 1fr; gap: 16px;
+      max-width: 1400px; margin: 0 auto; padding: 16px;
+    }
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; max-height: 760px;
+    }
+    .search-inp, .sel-inp {
+      width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); font-family: inherit; font-size: 13.5px; color: var(--ink); outline: none;
+    }
+    .search-inp:focus, .sel-inp:focus { border-color: var(--petrol); background: #fff; }
+    .filters-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .count-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-muted); font-family: 'JetBrains Mono', monospace; }
+    .route-list { overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 4px; flex: 1; }
+    .route-item {
+      text-align: left; width: 100%; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: #fff; cursor: pointer; transition: all .15s ease;
+    }
+    .route-item:hover { border-color: var(--accent); background: #FFFBF8; }
+    .route-item.active { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .route-item .r-title { font-weight: 700; font-size: 13.5px; line-height: 1.3; margin-bottom: 4px; }
+    .route-item .r-meta { font-size: 11.5px; opacity: .8; font-family: 'JetBrains Mono', monospace; display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .main-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .map-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      overflow: hidden; position: relative;
+    }
+    #map { width: 100%; height: 470px; }
+    .map-toolbar {
+      position: absolute; top: 12px; left: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .m-btn {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(18,38,32,.14);
+      background: rgba(255,255,255,.94); backdrop-filter: blur(8px); cursor: pointer;
+      font-family: 'Onest', sans-serif; font-size: 12.5px; font-weight: 600; color: var(--ink);
+      box-shadow: 0 4px 12px rgba(18,38,32,.1);
+    }
+    .m-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .m-btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px;
+    }
+    .badge-line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .pill {
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px; background: rgba(31,92,107,.1); color: var(--petrol);
+    }
+    .pill.diff { background: rgba(217,107,56,.12); color: var(--accent); }
+    h1#rTitle { font-family: 'Unbounded', sans-serif; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.25; margin-bottom: 10px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0;
+    }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box { background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+    .stat-lbl { font-size: 11px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+    .elev-box { margin-top: 12px; background: var(--bg); border-radius: 14px; padding: 12px; position: relative; }
+    .elev-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-sec); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; }
+    #elevSvg { width: 100%; height: 105px; display: block; cursor: crosshair; }
+    .summary-txt { margin-top: 14px; font-size: 14px; color: var(--ink-sec); white-space: pre-line; }
+    .attr-box {
+      margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--bg);
+      border: 1px solid var(--border); font-size: 12.5px; color: var(--ink-sec);
+    }
+    .attr-box a { color: var(--petrol); font-weight: 600; text-decoration: underline; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 999px;
+      font-weight: 600; font-size: 13.5px; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--ink);
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .hover-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+    .wp-pin {
+      width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid var(--petrol);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.22); cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="top-tabs">
+      <a class="tab-link active" href="./index.html">⛰️ 2D/3D Маршрути (131)</a>
+      <a class="tab-link" href="./locations.html">🗺️ Мапа України (370 локацій)</a>
+      <a class="tab-link cta" href="./record.html">📍 Записати / Побудувати маршрут</a>
+    </div>
+    <div class="top-tabs">
+      <a class="tab-link" href="https://2hike.info/routes-category" target="_top">🛒 Платні гайди</a>
+      <a class="tab-link" href="https://2hike.info/listing" target="_top">🏡 Житло та споти</a>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <input type="search" id="qInput" class="search-inp" placeholder="Пошук маршруту (Говерла, Петрос, Боржава...)" />
+      <div class="filters-row">
+        <select id="areaSel" class="sel-inp"><option value="">Усі масиви</option></select>
+        <select id="diffSel" class="sel-inp">
+          <option value="">Складність</option>
+          <option value="Початківець">Початківець</option>
+          <option value="Любитель">Любитель</option>
+          <option value="Досвідчений">Досвідчений</option>
+        </select>
+      </div>
+      <div class="count-row">
+        <span id="cntLbl">Завантаження...</span>
+        <span>GPX · 2D/3D</span>
+      </div>
+      <div class="route-list" id="routeList"></div>
+    </aside>
+
+    <section class="main-col">
+      <div class="map-card">
+        <div class="map-toolbar">
+          <button class="m-btn" id="btnLayer" type="button">🛰️ Супутник</button>
+          <button class="m-btn" id="btn3d" type="button">🏔️ 3D-рельєф</button>
+          <button class="m-btn" id="btnFly" type="button">✈️ Проліт</button>
+          <button class="m-btn accent" id="btnGpxTop" type="button">⬇️ Завантажити GPX</button>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <div class="info-card">
+        <div class="badge-line">
+          <span class="pill" id="rArea">Карпати</span>
+          <span class="pill diff" id="rDiff">Любитель</span>
+        </div>
+        <h1 id="rTitle">Завантаження маршруту...</h1>
+
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-lbl">Дистанція</div><div class="stat-val" id="sDist">—</div></div>
+          <div class="stat-box"><div class="stat-lbl">Набір висоти</div><div class="stat-val" id="sAsc">—</div></div>
+          <div class="stat-box"><div class="stat-lbl">Тривалість</div><div class="stat-val" id="sDur">—</div></div>
+          <div class="stat-box"><div class="stat-lbl">Висоти</div><div class="stat-val" id="sAlt">—</div></div>
+        </div>
+
+        <div class="elev-box">
+          <div class="elev-head">
+            <span>Профіль висот (наведи курсор на графік)</span>
+            <span id="elevTip">—</span>
+          </div>
+          <svg id="elevSvg" viewBox="0 0 600 105" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn btn-primary" id="btnGpx" type="button">⬇️ Завантажити GPX-трек</button>
+          <a class="btn btn-dark" href="./record.html">📍 Записати або побудувати свій</a>
+          <a class="btn" id="btnYt" href="#" target="_blank" rel="noopener" style="display:none;">🎬 3D-відеоогляд</a>
+        </div>
+
+        <div class="summary-txt" id="rSummary"></div>
+        <div class="attr-box" id="rAttr" style="display:none;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+      const RELIEF_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+      const SATELLITE = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
+      const WP_ICONS = { water: '💧', viewpoint: '👁️', camp: '⛺', food: '☕', parking: '🅿️', danger: '⚠️', poi: '⭐' };
+
+      let allRoutes = [];
+      let activeRoute = null;
+      let map = null;
+      let markers = [];
+      let hoverMarker = null;
+      let baseLayer = 'relief';
+      let is3D = false;
+      let flyRaf = null;
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+      function haversineM(a, b) {
+        const R = 6371000, rad = (d) => d * Math.PI / 180;
+        const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
+        const x = Math.sin(dLat/2)**2 + Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLng/2)**2;
+        return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+
+      async function buildStyle(sat) {
+        const res = await fetch(RELIEF_STYLE);
+        const style = await res.json();
+        const firstSym = style.layers.findIndex((l) => l.type === 'symbol');
+        style.layers = style.layers.filter((l) => !/^poi/.test(l.id));
+        style.sources['dem'] = { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14 };
+        if (sat) {
+          style.sources['sat'] = { type: 'raster', tiles: [SATELLITE], tileSize: 256, maxzoom: 14 };
+          style.layers.splice(1, 0, { id: 'sat-layer', type: 'raster', source: 'sat' });
+        } else {
+          style.layers.splice(Math.max(firstSym - 1, 1), 0, {
+            id: 'hillshade', type: 'hillshade', source: 'dem',
+            paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#3d4a3f' }
+          });
+        }
+        return style;
+      }
+
+      function downloadGpx(r) {
+        if (!r || !r.pts || !r.pts.length) return;
+        const trkpts = r.pts.map(p =>
+          `      <trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`
+        ).join('\n');
+        const wpts = (r.wps || []).map(w =>
+          `  <wpt lat="${w.lat}" lon="${w.lng}">${w.alt != null ? `<ele>${w.alt}</ele>` : ''}<name>${esc(w.note)}</name></wpt>`
+        ).join('\n');
+        const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="2hike.info" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${esc(r.title)}</name></metadata>\n${wpts}\n  <trk><name>${esc(r.title)}</name><trkseg>\n${trkpts}\n  </trkseg></trk>\n</gpx>`;
+        const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${r.slug || '2hike-route'}.gpx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      }
+
+      function renderTrackOnMap(r) {
+        if (!map || !r || !r.pts || !r.pts.length) return;
+        markers.forEach(m => m.remove());
+        markers = [];
+        const coords = r.pts.map(p => [p[1], p[0]]);
+        const geojson = { type: 'Feature', geometry: { type: 'LineString', coordinates: coords } };
+        if (map.getSource('route-src')) {
+          map.getSource('route-src').setData(geojson);
+        } else {
+          map.addSource('route-src', { type: 'geojson', data: geojson });
+          map.addLayer({ id: 'route-casing', type: 'line', source: 'route-src', paint: { 'line-color': '#FFFFFF', 'line-width': 6.5, 'line-opacity': 0.9 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+          map.addLayer({ id: 'route-line', type: 'line', source: 'route-src', paint: { 'line-color': '#D96B38', 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+        }
+
+        const bounds = new maplibregl.LngLatBounds();
+        coords.forEach(c => bounds.extend(c));
+        map.fitBounds(bounds, { padding: 55, maxZoom: 14, duration: 700 });
+
+        (r.wps || []).forEach(w => {
+          const el = document.createElement('div');
+          el.className = 'wp-pin';
+          el.textContent = WP_ICONS[w.kind] || '⭐';
+          const m = new maplibregl.Marker({ element: el })
+            .setLngLat([w.lng, w.lat])
+            .setPopup(new maplibregl.Popup({ offset: 16 }).setHTML(`<strong>${esc(w.note)}</strong>${w.alt ? `<br/>Висота: ${w.alt} м` : ''}`))
+            .addTo(map);
+          markers.push(m);
+        });
+      }
+
+      function renderElevation(r) {
+        const svg = $('elevSvg');
+        const pts = (r.pts || []).filter(p => p[2] != null);
+        if (pts.length < 2) { svg.innerHTML = ''; $('elevTip').textContent = 'Немає даних висот'; return; }
+        let d = 0;
+        const cum = pts.map((p, i) => {
+          if (i > 0) d += haversineM(pts[i-1], p);
+          return { d, alt: p[2], lat: p[0], lng: p[1] };
+        });
+        const maxD = cum[cum.length - 1].d || 1;
+        const alts = cum.map(c => c.alt);
+        const minA = Math.min(...alts), maxA = Math.max(...alts), range = Math.max(20, maxA - minA);
+        const W = 600, H = 105, pad = 10;
+        const xy = cum.map(c => ({ ...c, x: (c.d / maxD) * W, y: H - pad - ((c.alt - minA) / range) * (H - pad * 2) }));
+        const line = xy.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+        svg.innerHTML = `
+          <defs><linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#D96B38" stop-opacity=".35"/><stop offset="100%" stop-color="#D96B38" stop-opacity=".03"/></linearGradient></defs>
+          <path d="${line} L${W} ${H} L0 ${H} Z" fill="url(#gE)"/>
+          <path d="${line}" fill="none" stroke="#D96B38" stroke-width="2.5"/>
+          <line id="eCur" x1="0" y1="0" x2="0" y2="${H}" stroke="#122620" stroke-width="1.4" stroke-dasharray="3 3" opacity="0"/>
+          <circle id="eDot" cx="0" cy="0" r="5" fill="#D96B38" stroke="#fff" stroke-width="2" opacity="0"/>
+        `;
+        $('elevTip').textContent = `${minA} м — ${maxA} м`;
+        svg.onmousemove = (e) => {
+          const rect = svg.getBoundingClientRect();
+          const targetD = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) * maxD;
+          let near = xy[0];
+          for (const c of xy) if (Math.abs(c.d - targetD) < Math.abs(near.d - targetD)) near = c;
+          svg.querySelector('#eCur').setAttribute('x1', near.x);
+          svg.querySelector('#eCur').setAttribute('x2', near.x);
+          svg.querySelector('#eCur').setAttribute('opacity', '1');
+          svg.querySelector('#eDot').setAttribute('cx', near.x);
+          svg.querySelector('#eDot').setAttribute('cy', near.y);
+          svg.querySelector('#eDot').setAttribute('opacity', '1');
+          $('elevTip').textContent = `${(near.d/1000).toFixed(2)} км · ${near.alt} м`;
+          if (map) {
+            if (!hoverMarker) {
+              const el = document.createElement('div'); el.className = 'hover-dot';
+              hoverMarker = new maplibregl.Marker({ element: el }).setLngLat([near.lng, near.lat]).addTo(map);
+            } else hoverMarker.setLngLat([near.lng, near.lat]);
+          }
+        };
+        svg.onmouseleave = () => {
+          svg.querySelector('#eCur')?.setAttribute('opacity', '0');
+          svg.querySelector('#eDot')?.setAttribute('opacity', '0');
+          if (hoverMarker) { hoverMarker.remove(); hoverMarker = null; }
+        };
+      }
+
+      function selectRoute(r) {
+        activeRoute = r;
+        if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; $('btnFly').classList.remove('active'); }
+        $('rArea').textContent = r.area || 'Карпати';
+        $('rDiff').textContent = r.difficulty || 'Любитель';
+        $('rTitle').textContent = r.title;
+        $('sDist').textContent = r.distanceM ? `${(r.distanceM/1000).toFixed(1)} км` : '—';
+        $('sAsc').textContent = r.ascentM ? `+${Math.round(r.ascentM)} м` : '—';
+        $('sDur').textContent = r.durationText || (r.movingDurationS ? `${Math.round(r.movingDurationS/3600)} год` : '—');
+        $('sAlt').textContent = (r.minAlt != null && r.maxAlt != null) ? `${r.minAlt}–${r.maxAlt} м` : '—';
+        $('rSummary').textContent = r.summary || '';
+        if (r.youtubeUrl) { $('btnYt').href = r.youtubeUrl; $('btnYt').style.display = 'inline-flex'; }
+        else $('btnYt').style.display = 'none';
+
+        if (r.sourceUrl) {
+          $('rAttr').innerHTML = `🔗 Джерело маршруту: <a href="https://vpohid.com.ua/" target="_blank" rel="noopener">В Похід Карпатами (vpohid.com.ua)</a> · <a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener">Оригінал маршруту ↗</a>`;
+          $('rAttr').style.display = 'block';
+        } else $('rAttr').style.display = 'none';
+
+        document.querySelectorAll('.route-item').forEach(el => el.classList.toggle('active', el.dataset.slug === r.slug));
+        if (map && map.isStyleLoaded()) renderTrackOnMap(r);
+        renderElevation(r);
+      }
+
+      function renderList() {
+        const q = $('qInput').value.trim().toLowerCase();
+        const area = $('areaSel').value;
+        const diff = $('diffSel').value;
+        const filtered = allRoutes.filter(r => {
+          if (area && r.area !== area) return false;
+          if (diff && r.difficulty !== diff) return false;
+          if (q && !`${r.title} ${r.area} ${r.difficulty}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        $('cntLbl').textContent = `Показано ${filtered.length} із ${allRoutes.length}`;
+        $('routeList').innerHTML = filtered.map(r => `
+          <button type="button" class="route-item${activeRoute && activeRoute.slug === r.slug ? ' active' : ''}" data-slug="${esc(r.slug)}">
+            <div class="r-title">${esc(r.title)}</div>
+            <div class="r-meta">
+              <span>${esc(r.area || 'Карпати')}</span>
+              <span>· ${(r.distanceM/1000).toFixed(1)} км</span>
+              ${r.ascentM ? `<span>· ↑${Math.round(r.ascentM)}м</span>` : ''}
+            </div>
+          </button>
+        `).join('');
+        document.querySelectorAll('.route-item').forEach(btn => {
+          btn.onclick = () => {
+            const found = allRoutes.find(x => x.slug === btn.dataset.slug);
+            if (found) selectRoute(found);
+          };
+        });
+      }
+
+      $('btnGpx').onclick = () => downloadGpx(activeRoute);
+      $('btnGpxTop').onclick = () => downloadGpx(activeRoute);
+      $('qInput').oninput = renderList;
+      $('areaSel').onchange = renderList;
+      $('diffSel').onchange = renderList;
+
+      $('btnLayer').onclick = async () => {
+        if (!map) return;
+        baseLayer = baseLayer === 'relief' ? 'sat' : 'relief';
+        $('btnLayer').textContent = baseLayer === 'relief' ? '🛰️ Супутник' : '🗺️ Рельєф';
+        const st = await buildStyle(baseLayer === 'sat');
+        map.setStyle(st);
+        map.once('styledata', () => {
+          if (is3D && map.getSource('dem')) map.setTerrain({ source: 'dem', exaggeration: 1.5 });
+          if (activeRoute) renderTrackOnMap(activeRoute);
+        });
+      };
+
+      $('btn3d').onclick = () => {
+        if (!map) return;
+        is3D = !is3D;
+        $('btn3d').classList.toggle('active', is3D);
+        if (is3D && map.getSource('dem')) {
+          map.setTerrain({ source: 'dem', exaggeration: 1.5 });
+          map.easeTo({ pitch: 58, duration: 500 });
+        } else {
+          map.setTerrain(null);
+          map.easeTo({ pitch: 0, duration: 400 });
+        }
+      };
+
+      $('btnFly').onclick = () => {
+        if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; $('btnFly').classList.remove('active'); return; }
+        if (!map || !activeRoute || !activeRoute.pts || activeRoute.pts.length < 2) return;
+        if (!is3D) $('btn3d').click();
+        $('btnFly').classList.add('active');
+        const pts = activeRoute.pts;
+        const start = performance.now(), dur = 18000;
+        const step = (now) => {
+          const t = Math.min(1, (now - start) / dur);
+          const idx = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+          const f = t * (pts.length - 1) - idx;
+          const lat = pts[idx][0] + (pts[idx+1][0] - pts[idx][0]) * f;
+          const lng = pts[idx][1] + (pts[idx+1][1] - pts[idx][1]) * f;
+          const bear = Math.atan2(pts[idx+1][1] - pts[idx][1], pts[idx+1][0] - pts[idx][0]) * 180 / Math.PI;
+          map.jumpTo({ center: [lng, lat], zoom: 13.8, pitch: 60, bearing: bear });
+          if (t < 1 && flyRaf !== null) flyRaf = requestAnimationFrame(step);
+          else { flyRaf = null; $('btnFly').classList.remove('active'); }
+        };
+        flyRaf = requestAnimationFrame(step);
+      };
+
+      async function boot() {
+        const [style, routesRes] = await Promise.all([buildStyle(false), fetch('./data/routes.json').then(r => r.json())]);
+        allRoutes = routesRes.routes || [];
+        const areas = [...new Set(allRoutes.map(r => r.area).filter(Boolean))].sort();
+        areas.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('areaSel').appendChild(o); });
+
+        map = new maplibregl.Map({ container: 'map', style, center: [24.51, 48.16], zoom: 11 });
+        map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+        const urlSlug = new URLSearchParams(location.search).get('slug');
+        const initial = allRoutes.find(r => r.slug === urlSlug) || allRoutes.find(r => r.slug === 'zarosliak-hoverla') || allRoutes[0];
+        renderList();
+        map.on('load', () => { if (initial) selectRoute(initial); });
+      }
+      boot();
+    })();
+  </script>
+</body>
+</html>

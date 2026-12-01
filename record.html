@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Записати або побудувати свій маршрут — 2hike</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #F6F4EF; --surface: #FFFFFF; --ink: #122620; --ink-sec: #435750;
+      --accent: #D96B38; --accent-hover: #C05626; --petrol: #1F5C6B; --moss: #2E7D5B;
+      --border: rgba(18, 38, 32, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Onest', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 18px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .top-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab-link {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 600; border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+    }
+    .tab-link.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 370px 1fr; gap: 16px; }
+    @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); padding: 5px; border-radius: 14px; }
+    .mode-btn {
+      padding: 9px 10px; border-radius: 10px; border: 0; background: transparent; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 700; color: var(--ink-sec);
+    }
+    .mode-btn.active { background: var(--ink); color: #fff; }
+
+    h1 { font-family: 'Unbounded', sans-serif; font-size: 18px; line-height: 1.25; }
+    .sub { font-size: 13px; color: var(--ink-sec); }
+    .inp {
+      width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); font-family: inherit; font-size: 13.5px; color: var(--ink);
+    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .st { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+    .st-l { font-size: 11px; color: var(--ink-sec); text-transform: uppercase; }
+    .st-v { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn-moss { background: var(--moss); color: #fff; border-color: var(--moss); }
+    .btn-danger { background: #C0392B; color: #fff; border-color: #C0392B; }
+    .wp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wp-chip {
+      padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .wp-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .status-msg { font-size: 12.5px; color: var(--petrol); background: rgba(31,92,107,.08); padding: 9px 12px; border-radius: 12px; }
+    .map-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; min-height: 600px;
+    }
+    #map { width: 100%; height: 100%; min-height: 600px; }
+    .saved-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+    .saved-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; background: var(--bg); border-radius: 10px; font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="top-tabs">
+      <a class="tab-link" href="./index.html">⛰️ 2D/3D Маршрути (131)</a>
+      <a class="tab-link" href="./locations.html">🗺️ Мапа України (370 локацій)</a>
+      <a class="tab-link active" href="./record.html">📍 Записати / Побудувати маршрут</a>
+    </div>
+    <div class="top-tabs">
+      <a class="tab-link" href="https://2hike.info/vendors" target="_top">🚀 Опублікувати на 2hike</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <aside class="panel">
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="mRec">📍 Записати GPS</button>
+        <button type="button" class="mode-btn" id="mPlan">🧭 Побудувати</button>
+      </div>
+
+      <input type="text" id="trackTitle" class="inp" placeholder="Назва твого маршруту (напр. Похід на Кукул)" value="Мій маршрут 2hike" />
+
+      <div id="recBox">
+        <h1>Запис GPS-треку наживо</h1>
+        <p class="sub" style="margin-top:4px;">Натисни «Старт» у горах чи на прогулянці — сайт запише твій шлях, висоту й мітки, а потім збереже готовий GPX-файл.</p>
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btnStart">▶ Старт запису</button>
+          <button type="button" class="btn btn-danger" id="btnStop" style="display:none;">⏹ Зупинити</button>
+          <button type="button" class="btn" id="btnLocate">🎯 Де я?</button>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="st-l" style="margin-bottom:6px;">Додати GPS-мітку на маршруті:</div>
+          <div class="wp-chips">
+            <button type="button" class="wp-chip" data-wp="💧 Джерело води">💧 Вода</button>
+            <button type="button" class="wp-chip" data-wp="⛺ Місце під намет">⛺ Ночівля</button>
+            <button type="button" class="wp-chip" data-wp="👁️ Краєвид">👁️ Краєвид</button>
+            <button type="button" class="wp-chip" data-wp="⚠️ Небезпека / Завал">⚠️ Небезпека</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="planBox" style="display:none;">
+        <h1>Конструктор маршруту</h1>
+        <p class="sub" style="margin-top:4px;">Клікай по карті, щоб розставити точки — маршрут автоматично прокладеться по туристичних стежках Карпат та України.</p>
+        <div style="margin-top:10px;">
+          <select id="planProfile" class="inp">
+            <option value="hiking-mountain">⛰️ Пішки / Гірські стежки</option>
+            <option value="trekking">🚲 Вело / Трекінг</option>
+            <option value="straight">📏 Пряма лінія</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button type="button" class="btn" id="btnUndo">↩ Крок назад</button>
+          <button type="button" class="btn" id="btnClear">🗑 Очистити</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="st"><div class="st-l">Дистанція</div><div class="st-v" id="stDist">0.00 км</div></div>
+        <div class="st"><div class="st-l">Точок треку</div><div class="st-v" id="stPts">0</div></div>
+        <div class="st"><div class="st-l">Набір висоти</div><div class="st-v" id="stAsc">+0 м</div></div>
+        <div class="st"><div class="st-l">Час запису</div><div class="st-v" id="stTime">00:00</div></div>
+      </div>
+
+      <div class="status-msg" id="statusMsg">Готово до запису або побудови маршруту.</div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-moss" id="btnDownloadGpx">⬇️ Зберегти GPX</button>
+        <button type="button" class="btn btn-dark" id="btnSaveLocal">💾 В історію</button>
+      </div>
+      <a class="btn btn-primary" href="https://2hike.info/vendors" target="_top" style="width:100%;">🚀 Опублікувати та продавати маршрут на 2hike →</a>
+
+      <div id="savedWrap" style="display:none;">
+        <div class="st-l" style="margin-bottom:6px;">Твої збережені треки:</div>
+        <div class="saved-list" id="savedList"></div>
+      </div>
+    </aside>
+
+    <section class="map-box"><div id="map"></div></section>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const map = L.map('map').setView([48.16, 24.51], 12);
+      L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17, attribution: '© OpenTopoMap · OpenStreetMap'
+      }).addTo(map);
+
+      let mode = 'record';
+      let watchId = null;
+      let timerId = null;
+      let startedAt = 0;
+      let trackPts = []; // {lat, lng, alt}
+      let waypoints = []; // {lat, lng, note}
+      let planAnchors = [];
+      let poly = L.polyline([], { color: '#D96B38', weight: 4.5 }).addTo(map);
+      let wpLayer = L.layerGroup().addTo(map);
+      let anchorLayer = L.layerGroup().addTo(map);
+
+      function hav(a, b) {
+        const R = 6371000, rad = d => d * Math.PI / 180;
+        const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+        const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+        return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+
+      function updateStats() {
+        let dist = 0, asc = 0;
+        for (let i = 1; i < trackPts.length; i++) {
+          dist += hav(trackPts[i-1], trackPts[i]);
+          if (trackPts[i].alt != null && trackPts[i-1].alt != null) {
+            const d = trackPts[i].alt - trackPts[i-1].alt;
+            if (d > 1) asc += d;
+          }
+        }
+        $('stDist').textContent = (dist / 1000).toFixed(2) + ' км';
+        $('stPts').textContent = String(trackPts.length);
+        $('stAsc').textContent = '+' + Math.round(asc) + ' м';
+        poly.setLatLngs(trackPts.map(p => [p.lat, p.lng]));
+      }
+
+      function setMode(m) {
+        mode = m;
+        $('mRec').classList.toggle('active', m === 'record');
+        $('mPlan').classList.toggle('active', m === 'plan');
+        $('recBox').style.display = m === 'record' ? 'block' : 'none';
+        $('planBox').style.display = m === 'plan' ? 'block' : 'none';
+        $('statusMsg').textContent = m === 'record'
+          ? 'Режим GPS-запису: натисни «Старт запису» або «Де я?».'
+          : 'Режим конструктора: клікай по карті, щоб прокласти маршрут по стежках.';
+      }
+      $('mRec').onclick = () => setMode('record');
+      $('mPlan').onclick = () => setMode('plan');
+
+      $('btnLocate').onclick = () => {
+        if (!navigator.geolocation) { $('statusMsg').textContent = 'Браузер не підтримує GPS.'; return; }
+        $('statusMsg').textContent = 'Визначаю координати...';
+        navigator.geolocation.getCurrentPosition(pos => {
+          const { latitude: lat, longitude: lng } = pos.coords;
+          map.setView([lat, lng], 15);
+          L.circleMarker([lat, lng], { radius: 8, color: '#1F5C6B', fillColor: '#1F5C6B', fillOpacity: 0.9 }).addTo(wpLayer).bindPopup('Ти зараз тут').openPopup();
+          $('statusMsg').textContent = `Координати знайдено: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        }, err => { $('statusMsg').textContent = 'Не вдалося отримати GPS: ' + err.message; }, { enableHighAccuracy: true });
+      };
+
+      $('btnStart').onclick = () => {
+        if (!navigator.geolocation) { $('statusMsg').textContent = 'Геолокація недоступна в цьому браузері.'; return; }
+        startedAt = Date.now();
+        $('btnStart').style.display = 'none';
+        $('btnStop').style.display = 'inline-flex';
+        $('statusMsg').textContent = '🔴 Йде запис GPS-треку...';
+        timerId = setInterval(() => {
+          const s = Math.floor((Date.now() - startedAt) / 1000);
+          $('stTime').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+        }, 1000);
+        watchId = navigator.geolocation.watchPosition(pos => {
+          const p = { lat: pos.coords.latitude, lng: pos.coords.longitude, alt: pos.coords.altitude };
+          const last = trackPts[trackPts.length - 1];
+          if (!last || hav(last, p) >= 4) {
+            trackPts.push(p);
+            updateStats();
+            map.panTo([p.lat, p.lng]);
+          }
+        }, err => { $('statusMsg').textContent = 'Помилка GPS: ' + err.message; }, { enableHighAccuracy: true, maximumAge: 2000 });
+      };
+
+      $('btnStop').onclick = () => {
+        if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        $('btnStart').style.display = 'inline-flex';
+        $('btnStop').style.display = 'none';
+        $('statusMsg').textContent = `Запис зупинено (${trackPts.length} точок). Можеш зберегти GPX!`;
+      };
+
+      document.querySelectorAll('.wp-chip').forEach(btn => {
+        btn.onclick = () => {
+          const label = btn.dataset.wp;
+          const pt = trackPts[trackPts.length - 1] || { lat: map.getCenter().lat, lng: map.getCenter().lng };
+          waypoints.push({ lat: pt.lat, lng: pt.lng, note: label });
+          L.marker([pt.lat, pt.lng]).addTo(wpLayer).bindPopup(`<strong>${label}</strong>`).openPopup();
+          $('statusMsg').textContent = `Додано мітку: ${label}`;
+        };
+      });
+
+      // Planner mode: click map to add anchors & route via BRouter
+      async function rebuildPlannedTrack() {
+        anchorLayer.clearLayers();
+        planAnchors.forEach((a, i) => {
+          L.circleMarker([a.lat, a.lng], { radius: 6, color: '#122620', fillColor: '#D96B38', fillOpacity: 1 })
+            .addTo(anchorLayer).bindTooltip(`Точка ${i+1}`);
+        });
+        if (planAnchors.length < 2) { trackPts = [...planAnchors]; updateStats(); return; }
+        const prof = $('planProfile').value;
+        if (prof === 'straight') { trackPts = [...planAnchors]; updateStats(); return; }
+        $('statusMsg').textContent = 'Прокладаю маршрут по стежках...';
+        try {
+          const lonlats = planAnchors.map(p => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`).join('|');
+          const url = `https://brouter.de/brouter?lonlats=${encodeURIComponent(lonlats)}&profile=${encodeURIComponent(prof)}&alternativeidx=0&format=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('BRouter ' + res.status);
+          const gj = await res.json();
+          const coords = gj.features?.[0]?.geometry?.coordinates || [];
+          if (coords.length < 2) throw new Error('empty');
+          trackPts = coords.map(c => ({ lat: c[1], lng: c[0], alt: c[2] != null ? c[2] : null }));
+          updateStats();
+          $('statusMsg').textContent = `Маршрут прокладено по стежках (${trackPts.length} точок)!`;
+        } catch (e) {
+          trackPts = [...planAnchors];
+          updateStats();
+          $('statusMsg').textContent = 'Прокладено прямою лінією (ділянка без картографованої стежки).';
+        }
+      }
+
+      map.on('click', (e) => {
+        if (mode !== 'plan') return;
+        planAnchors.push({ lat: e.latlng.lat, lng: e.latlng.lng, alt: null });
+        rebuildPlannedTrack();
+      });
+
+      $('planProfile').onchange = () => { if (mode === 'plan' && planAnchors.length >= 2) rebuildPlannedTrack(); };
+      $('btnUndo').onclick = () => { planAnchors.pop(); rebuildPlannedTrack(); };
+      $('btnClear').onclick = () => { planAnchors = []; trackPts = []; waypoints = []; wpLayer.clearLayers(); anchorLayer.clearLayers(); updateStats(); };
+
+      function buildGpx(title, pts, wps) {
+        const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const trk = pts.map(p => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}">${p.alt != null ? `<ele>${Math.round(p.alt)}</ele>` : ''}</trkpt>`).join('\n');
+        const wpXml = (wps || []).map(w => `  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lng.toFixed(6)}"><name>${esc(w.note)}</name></wpt>`).join('\n');
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="2hike.info" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${esc(title)}</name></metadata>\n${wpXml}\n  <trk><name>${esc(title)}</name><trkseg>\n${trk}\n  </trkseg></trk>\n</gpx>`;
+      }
+
+      $('btnDownloadGpx').onclick = () => {
+        if (trackPts.length < 2) { $('statusMsg').textContent = 'Додай щонайменше 2 точки, щоб зберегти GPX.'; return; }
+        const title = $('trackTitle').value.trim() || '2hike-route';
+        const blob = new Blob([buildGpx(title, trackPts, waypoints)], { type: 'application/gpx+xml' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = title.toLowerCase().replace(/[^a-z0-9а-яіїєґ]+/gi, '-') + '.gpx';
+        a.click();
+      };
+
+      function renderSaved() {
+        const list = JSON.parse(localStorage.getItem('2hike_saved_tracks') || '[]');
+        $('savedWrap').style.display = list.length ? 'block' : 'none';
+        $('savedList').innerHTML = list.map((t, i) => `
+          <div class="saved-item">
+            <span><strong>${t.title}</strong> (${t.pts.length} т.)</span>
+            <button type="button" class="wp-chip" data-load="${i}">Відкрити</button>
+          </div>
+        `).join('');
+        document.querySelectorAll('[data-load]').forEach(b => {
+          b.onclick = () => {
+            const item = list[Number(b.dataset.load)];
+            if (!item) return;
+            $('trackTitle').value = item.title;
+            trackPts = item.pts;
+            waypoints = item.wps || [];
+            updateStats();
+            if (trackPts.length) map.fitBounds(poly.getBounds(), { padding: 40 });
+          };
+        });
+      }
+
+      $('btnSaveLocal').onclick = () => {
+        if (trackPts.length < 2) { $('statusMsg').textContent = 'Немає точок для збереження.'; return; }
+        const list = JSON.parse(localStorage.getItem('2hike_saved_tracks') || '[]');
+        list.unshift({ title: $('trackTitle').value.trim() || 'Мій трек', pts: trackPts, wps: waypoints, at: Date.now() });
+        localStorage.setItem('2hike_saved_tracks', JSON.stringify(list.slice(0, 20)));
+        renderSaved();
+        $('statusMsg').textContent = 'Трек збережено в локальну історію браузера!';
+      };
+      renderSaved();
+    })();
+  </script>
+</body>
+</html>
