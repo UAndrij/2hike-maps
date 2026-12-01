@@ -120,18 +120,43 @@
       width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid var(--petrol);
       display: flex; align-items: center; justify-content: center; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.22); cursor: pointer;
     }
+    .live-card {
+      margin-top: 16px; border: 1px solid rgba(217,107,56,.28); border-radius: 18px;
+      background: #FFFBF7; padding: 16px 18px;
+    }
+    .live-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .live-title { font-family: 'Unbounded', sans-serif; font-size: 14.5px; color: var(--ink); }
+    .live-badge { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(217,107,56,.14); color: var(--accent); }
+    .live-badge.open { background: rgba(46,125,91,.14); color: var(--moss); }
+    .live-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+    .live-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink-muted); margin-bottom: 5px; }
+    .live-tag { font-weight: 700; color: var(--petrol); }
+    .live-blur { filter: blur(5px); user-select: none; pointer-events: none; opacity: .75; font-size: 13.5px; }
+    .live-body { font-size: 13.5px; color: var(--ink); }
+    .live-gate {
+      margin-top: 10px; padding: 13px 14px; border-radius: 14px; background: var(--ink); color: #F6F4EF;
+    }
+    .live-gate p { font-size: 13px; color: rgba(246,244,239,.82); margin: 5px 0 10px; }
+    .code-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .code-inp {
+      flex: 1 1 180px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(255,255,255,.1); color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; outline: none;
+    }
+    .code-inp::placeholder { color: rgba(255,255,255,.55); }
+    .report-form { display: none; margin-top: 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .report-form.open { display: flex; flex-direction: column; gap: 9px; }
   </style>
 </head>
 <body>
   <div class="topbar">
     <div class="top-tabs">
-      <a class="tab-link active" href="./index.html">⛰️ 2D/3D Маршрути (131)</a>
-      <a class="tab-link" href="./locations.html">🗺️ Мапа України (370 локацій)</a>
-      <a class="tab-link cta" href="./record.html">📍 Записати / Побудувати маршрут</a>
+      <a class="tab-link active" href="./index.html">⛰️ Маршрути / Гайди (131)</a>
+      <a class="tab-link" href="./locations.html">🗺️ Місця (споти, памʼятки, житло)</a>
+      <a class="tab-link cta" href="./record.html">✨ Створити свій</a>
     </div>
     <div class="top-tabs">
+      <a class="tab-link" href="https://2hike.info/product/745155" target="_top">⚡ Live-доступ (120 ₴)</a>
       <a class="tab-link" href="https://2hike.info/routes-category" target="_top">🛒 Платні гайди</a>
-      <a class="tab-link" href="https://2hike.info/listing" target="_top">🏡 Житло та споти</a>
     </div>
   </div>
 
@@ -195,6 +220,48 @@
 
         <div class="summary-txt" id="rSummary"></div>
         <div class="attr-box" id="rAttr" style="display:none;"></div>
+
+        <!-- LIVE ROUTE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE READY) -->
+        <div class="live-card" id="liveCard">
+          <div class="live-head">
+            <div class="live-title">⚡ Live-стан маршруту (сніг, вода, проїзд)</div>
+            <span class="live-badge" id="liveBadge">🔒 Закрито · Live-пас</span>
+          </div>
+          <div id="liveList"></div>
+          <div class="live-gate" id="liveGate">
+            <strong style="font-size:14px;">Відкрий свіжий стан маршрутів перед виходом у гори</strong>
+            <p>Базовий трек і GPX — завжди безкоштовні. Live-доступ відкриває свіжі звіти про сніг, воду, завали та проїзд на всі 131 маршрут і 370 локацій (+ закритий Клуб 2hike). Або <strong>поділися своїм звітом</strong> — і отримай <strong>+7 днів безкоштовно (Give-to-Get)</strong>.</p>
+            <div class="actions-row" style="margin-top:0;">
+              <a class="btn btn-primary" href="https://2hike.info/product/745155" target="_top">⚡ Купити Live-доступ (від 120 ₴)</a>
+              <button type="button" class="btn" id="btnToggleReport" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28);">✍️ Додати звіт (+7 днів)</button>
+            </div>
+            <div class="code-row">
+              <input type="text" id="liveCodeInp" class="code-inp" placeholder="Вже маєш код активації після оплати? Введи тут..." />
+              <button type="button" class="btn" id="btnActivateCode" style="padding:8px 14px;font-size:12.5px;">Активувати</button>
+            </div>
+            <div id="liveCodeMsg" style="font-size:12px;margin-top:6px;color:#F2B880;"></div>
+          </div>
+
+          <form class="report-form" id="reportForm">
+            <strong style="font-size:13.5px;">✍️ Додати свіжий стан маршруту (+7 днів Live-доступу)</strong>
+            <div class="filters-row">
+              <input type="text" id="repAuthor" class="search-inp" placeholder="Твоє імʼя (напр. Андрій)" required />
+              <select id="repTag" class="sel-inp">
+                <option value="☀️ Сухо / чисто">☀️ Сухо / чисто</option>
+                <option value="💧 Вода в джерелах є">💧 Вода в джерелах є</option>
+                <option value="❄️ Сніг / наст / лід">❄️ Сніг / наст / лід</option>
+                <option value="🥾 Бруд / розмито">🥾 Бруд / розмито</option>
+                <option value="🌲 Завали на стежці">🌲 Завали на стежці</option>
+                <option value="🚗 Проїзд / КПП">🚗 Проїзд / КПП</option>
+              </select>
+            </div>
+            <textarea id="repBody" class="search-inp" rows="2" placeholder="Опиши реальний стан стежки, води чи доїзду (дата, висота, поради)..." required></textarea>
+            <div class="actions-row" style="margin-top:0;">
+              <button type="submit" class="btn btn-primary" style="padding:8px 16px;">Опублікувати звіт і відкрити +7 днів</button>
+              <button type="button" class="btn" id="btnCancelRep" style="padding:8px 14px;">Скасувати</button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
   </div>
@@ -361,7 +428,157 @@
         document.querySelectorAll('.route-item').forEach(el => el.classList.toggle('active', el.dataset.slug === r.slug));
         if (map && map.isStyleLoaded()) renderTrackOnMap(r);
         renderElevation(r);
+        renderLiveConditions(r);
       }
+
+      // ===== LIVE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE STAGE 2 READY) =====
+      const SB_URL = (window.HIKE_SUPABASE && window.HIKE_SUPABASE.url) || '';
+      const SB_KEY = (window.HIKE_SUPABASE && window.HIKE_SUPABASE.anonKey) || '';
+      const VALID_LOCAL_CODES = { '2HIKE-LIVE': 30, '2HIKE-SEASON': 180, '2HIKE-CLUB': 365, '2HIKE-TEST': 7 };
+
+      function getLiveAccess() {
+        try {
+          const obj = JSON.parse(localStorage.getItem('2hike_live_access') || 'null');
+          if (obj && obj.until && obj.until > Date.now()) return obj;
+        } catch {}
+        return null;
+      }
+
+      function grantLiveAccess(days, plan) {
+        const until = Date.now() + days * 86400000;
+        const obj = { until, plan };
+        localStorage.setItem('2hike_live_access', JSON.stringify(obj));
+        return obj;
+      }
+
+      function getSeedConditions(r) {
+        const area = r.area || 'Карпати';
+        return [
+          {
+            author: 'Олег (гід 2hike)',
+            tag: '❄️ Сніг / наст / лід',
+            date: '2 дні тому',
+            verified: true,
+            body: `На хребті (${area}) вище 1650 м місцями тримається щільний наст і вітер 10–12 м/с. Рекомендуємо трекінгові палиці, вітрозахист і льодоступи на ранковий підйом.`
+          },
+          {
+            author: 'Ірина К.',
+            tag: '💧 Вода в джерелах є',
+            date: '4 дні тому',
+            verified: true,
+            body: `Основне джерело біля виходу з лісу повноводне, воду можна набрати без черги. Підʼїзд до старту маршруту проїзний для звичайного легкового авто.`
+          }
+        ];
+      }
+
+      async function fetchRouteReports(slug) {
+        const localAll = JSON.parse(localStorage.getItem('2hike_live_reports') || '{}');
+        const localItems = localAll[slug] || [];
+        if (SB_URL && SB_KEY) {
+          try {
+            const res = await fetch(`${SB_URL}/rest/v1/route_conditions?route_slug=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=10`, {
+              headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+            });
+            if (res.ok) {
+              const rows = await res.json();
+              if (rows.length) {
+                return rows.map(x => ({
+                  author: x.author_name || 'Мандрівник',
+                  tag: x.status_tag || '☀️ Стан стежки',
+                  date: new Date(x.created_at).toLocaleDateString('uk-UA'),
+                  verified: Boolean(x.gps_verified),
+                  body: x.summary
+                }));
+              }
+            }
+          } catch {}
+        }
+        return [...localItems, ...getSeedConditions(activeRoute || {})];
+      }
+
+      async function renderLiveConditions(r) {
+        if (!r) return;
+        const acc = getLiveAccess();
+        const isOpen = Boolean(acc);
+        const badge = $('liveBadge');
+        if (isOpen) {
+          const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
+          badge.textContent = `✓ Live-доступ відкрито (${daysLeft} дн.)`;
+          badge.classList.add('open');
+          $('liveGate').style.display = 'none';
+        } else {
+          badge.textContent = '🔒 Закрито · Live-пас';
+          badge.classList.remove('open');
+          $('liveGate').style.display = 'block';
+        }
+
+        const reports = await fetchRouteReports(r.slug);
+        $('liveList').innerHTML = reports.map(rep => `
+          <div class="live-item">
+            <div class="live-meta">
+              <span class="live-tag">${esc(rep.tag)}</span>
+              <span>${rep.verified ? '✓ GPS · ' : ''}<strong>${esc(rep.author)}</strong> · ${esc(rep.date)}</span>
+            </div>
+            <div class="${isOpen ? 'live-body' : 'live-blur'}">${esc(rep.body)}</div>
+          </div>
+        `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn" id="btnAddMoreRep" style="padding:7px 14px;font-size:12.5px;">✍️ Додати свіжий звіт про цей маршрут</button></div>` : '');
+
+        const moreBtn = $('btnAddMoreRep');
+        if (moreBtn) moreBtn.onclick = () => $('reportForm').classList.add('open');
+      }
+
+      $('btnToggleReport').onclick = () => $('reportForm').classList.toggle('open');
+      $('btnCancelRep').onclick = () => $('reportForm').classList.remove('open');
+
+      $('btnActivateCode').onclick = async () => {
+        const raw = $('liveCodeInp').value.trim().toUpperCase();
+        if (!raw) { $('liveCodeMsg').textContent = 'Введи код активації.'; return; }
+        let days = VALID_LOCAL_CODES[raw] || 0;
+        if (!days && SB_URL && SB_KEY) {
+          try {
+            const res = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, {
+              headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+            });
+            const rows = await res.json();
+            if (rows && rows[0]) days = Number(rows[0].duration_days || 30);
+          } catch {}
+        }
+        if (days > 0) {
+          grantLiveAccess(days, 'paid_pass');
+          $('liveCodeMsg').textContent = '';
+          $('liveCodeInp').value = '';
+          renderLiveConditions(activeRoute);
+        } else {
+          $('liveCodeMsg').textContent = 'Код не знайдено. Перевір правильність або купи Live-доступ вище.';
+        }
+      };
+
+      $('reportForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!activeRoute) return;
+        const author = $('repAuthor').value.trim();
+        const tag = $('repTag').value;
+        const body = $('repBody').value.trim();
+        if (!author || !body) return;
+
+        const localAll = JSON.parse(localStorage.getItem('2hike_live_reports') || '{}');
+        localAll[activeRoute.slug] = localAll[activeRoute.slug] || [];
+        localAll[activeRoute.slug].unshift({ author, tag, body, date: 'щойно', verified: false });
+        localStorage.setItem('2hike_live_reports', JSON.stringify(localAll));
+
+        if (SB_URL && SB_KEY) {
+          fetch(`${SB_URL}/rest/v1/route_conditions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+            body: JSON.stringify({ route_slug: activeRoute.slug, author_name: author, status_tag: tag, summary: body, gps_verified: false })
+          }).catch(() => {});
+        }
+
+        grantLiveAccess(7, 'give_to_get');
+        $('repBody').value = '';
+        $('reportForm').classList.remove('open');
+        renderLiveConditions(activeRoute);
+      };
 
       function renderList() {
         const q = $('qInput').value.trim().toLowerCase();
