@@ -431,9 +431,9 @@
         renderLiveConditions(r);
       }
 
-      // ===== LIVE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE STAGE 2 READY) =====
-      const SB_URL = (window.HIKE_SUPABASE && window.HIKE_SUPABASE.url) || '';
-      const SB_KEY = (window.HIKE_SUPABASE && window.HIKE_SUPABASE.anonKey) || '';
+      // ===== LIVE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE LIVE CLOUD DB) =====
+      const SB_URL = 'https://irkbzlvqfxjwzrtbenzm.supabase.co';
+      const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
       const VALID_LOCAL_CODES = { '2HIKE-LIVE': 30, '2HIKE-SEASON': 180, '2HIKE-CLUB': 365, '2HIKE-TEST': 7 };
 
       function getLiveAccess() {
@@ -477,7 +477,7 @@
         if (SB_URL && SB_KEY) {
           try {
             const res = await fetch(`${SB_URL}/rest/v1/route_conditions?route_slug=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=10`, {
-              headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+              headers: { apikey: SB_KEY }
             });
             if (res.ok) {
               const rows = await res.json();
@@ -533,16 +533,17 @@
       $('btnActivateCode').onclick = async () => {
         const raw = $('liveCodeInp').value.trim().toUpperCase();
         if (!raw) { $('liveCodeMsg').textContent = 'Введи код активації.'; return; }
-        let days = VALID_LOCAL_CODES[raw] || 0;
-        if (!days && SB_URL && SB_KEY) {
+        let days = 0;
+        if (SB_URL && SB_KEY) {
           try {
             const res = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, {
-              headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+              headers: { apikey: SB_KEY }
             });
             const rows = await res.json();
             if (rows && rows[0]) days = Number(rows[0].duration_days || 30);
           } catch {}
         }
+        if (!days) days = VALID_LOCAL_CODES[raw] || 0;
         if (days > 0) {
           grantLiveAccess(days, 'paid_pass');
           $('liveCodeMsg').textContent = '';
@@ -569,7 +570,7 @@
         if (SB_URL && SB_KEY) {
           fetch(`${SB_URL}/rest/v1/route_conditions`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Prefer: 'return=minimal' },
             body: JSON.stringify({ route_slug: activeRoute.slug, author_name: author, status_tag: tag, summary: body, gps_verified: false })
           }).catch(() => {});
         }
