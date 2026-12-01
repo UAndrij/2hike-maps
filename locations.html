@@ -33,6 +33,22 @@
     .tab-link.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     .tab-link.cta { background: var(--accent); color: #fff; border-color: var(--accent); }
 
+    .cat-bar {
+      max-width: 1400px; margin: 12px auto 0; padding: 0 16px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .cat-chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      transition: all .15s ease;
+    }
+    .cat-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .cat-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .cat-chip .chip-cnt {
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; opacity: .75;
+    }
+
     .layout {
       max-width: 1400px; margin: 0 auto; padding: 16px;
       display: grid; grid-template-columns: 360px 1fr; gap: 16px;
@@ -84,10 +100,12 @@
       <a class="tab-link cta" href="./record.html">✨ Створити свій</a>
     </div>
     <div class="top-tabs">
-      <a class="tab-link" href="https://2hike.info/listing" target="_top">🏡 Каталог житла, спотів і турів</a>
+      <a class="tab-link" href="https://2hike.info/listing" target="_top">🧰 Послуги та оголошення</a>
       <a class="tab-link" href="https://2hike.info/product/745155" target="_top">⚡ Live-доступ</a>
     </div>
   </div>
+
+  <div class="cat-bar" id="catChips" aria-label="Фільтр категорій локацій"></div>
 
   <div class="layout">
     <aside class="sidebar">
@@ -106,7 +124,7 @@
         <div class="desc" id="locDesc">Натисни на будь-який маркер на карті або вибери локацію зі списку зліва, щоб прочитати опис, час на візит, доїзд та поради 2hike.</div>
         <div class="btn-row" id="locActions" style="display:none;">
           <a class="btn btn-primary" id="btnGmaps" href="#" target="_blank" rel="noopener">🧭 Прокласти маршрут у Google Maps ↗</a>
-          <a class="btn" href="https://2hike.info/listing" target="_top">🏡 Житло та споти поруч</a>
+          <a class="btn" href="https://2hike.info/listing" target="_top">🧰 Трансфери, гіди та прокат поруч</a>
         </div>
       </div>
     </section>
@@ -135,7 +153,43 @@
         document.querySelectorAll('.item').forEach(el => el.classList.toggle('active', Number(el.dataset.id) === loc.id));
       }
 
+      const CAT_ICONS = {
+        'Природа': '🌿',
+        'Водойми': '💧',
+        'Гори і каньйони': '⛰️',
+        'Архітектура і фортеці': '🏰',
+        'Історія і культура': '🏛️',
+        'Екотуризм і ферми': '🌾',
+        'Міста і гіди': '🏙️',
+        'Активний відпочинок': '🚣',
+      };
+
+      function renderChips() {
+        const activeCat = $('catSel').value;
+        const reg = $('regSel').value;
+        const counts = {};
+        let totalInReg = 0;
+        for (const l of allLocs) {
+          if (reg && l.region !== reg) continue;
+          totalInReg++;
+          counts[l.category] = (counts[l.category] || 0) + 1;
+        }
+        const cats = [...new Set(allLocs.map(l => l.category))].sort();
+        const chipsHtml = [
+          `<button type="button" class="cat-chip${!activeCat ? ' active' : ''}" data-cat="">🗺️ Усі <span class="chip-cnt">${totalInReg}</span></button>`,
+          ...cats.map(c => `<button type="button" class="cat-chip${activeCat === c ? ' active' : ''}" data-cat="${esc(c)}">${CAT_ICONS[c] || '📍'} ${esc(c)} <span class="chip-cnt">${counts[c] || 0}</span></button>`),
+        ].join('');
+        $('catChips').innerHTML = chipsHtml;
+        $('catChips').querySelectorAll('.cat-chip').forEach(btn => {
+          btn.onclick = () => {
+            $('catSel').value = btn.dataset.cat;
+            render();
+          };
+        });
+      }
+
       function render() {
+        renderChips();
         const q = $('qInp').value.trim().toLowerCase();
         const reg = $('regSel').value;
         const cat = $('catSel').value;
