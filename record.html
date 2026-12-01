@@ -148,6 +148,53 @@
 
       <input type="text" id="trackTitle" class="inp" placeholder="Назва твого маршруту (напр. Похід на Кукул)" value="Мій маршрут 2hike" />
 
+      <details open style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px 12px;">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--petrol);user-select:none;">🏷️ Характеристики для фільтрів мапи</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px;">
+          <select id="metaCountry" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="Україна">🇺🇦 Україна</option>
+            <option value="Польща">🇵🇱 Польща</option>
+            <option value="Румунія">🇷🇴 Румунія</option>
+            <option value="Австрія">🇦🇹 Австрія</option>
+            <option value="Словаччина">🇸🇰 Словаччина</option>
+            <option value="Інша країна">🌍 Інша країна</option>
+          </select>
+          <select id="metaOblast" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="Івано-Франківська">Івано-Франківська</option>
+            <option value="Закарпатська">Закарпатська</option>
+            <option value="Львівська">Львівська</option>
+            <option value="Чернівецька">Чернівецька</option>
+            <option value="Інша область">Інша область / регіон</option>
+          </select>
+          <select id="metaArea" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="Чорногора">Чорногора</option>
+            <option value="Ґорґани">Ґорґани</option>
+            <option value="Свидовець">Свидовець</option>
+            <option value="Полонинський хребет (Боржава)">Боржава</option>
+            <option value="Покутсько-Буковинські Карпати">Покутсько-Буковинські</option>
+            <option value="Мармароський масив">Мармароси</option>
+            <option value="Бескиди">Бескиди</option>
+            <option value="Гринявські гори">Гриняви</option>
+            <option value="Чивчинські гори">Чивчини</option>
+            <option value="Інший масив">Інший масив</option>
+          </select>
+          <select id="metaDiff" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="Початківець">Початківець</option>
+            <option value="Любитель" selected>Любитель</option>
+            <option value="Досвідчений">Досвідчений</option>
+          </select>
+          <select id="metaDur" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="half">Пів дня (до 5 год)</option>
+            <option value="day" selected>1 день</option>
+            <option value="multi">Багатоденний (2+ дні)</option>
+          </select>
+          <select id="metaAccess" class="inp" style="background:#fff;padding:8px 10px;font-size:12.5px;">
+            <option value="free">Відкритий (Free)</option>
+            <option value="paid">Платний гайд (Pro)</option>
+          </select>
+        </div>
+      </details>
+
       <div id="recBox">
         <h1>Запис GPS-треку наживо</h1>
         <p class="sub" style="margin-top:4px;">Натисни «Старт» у горах чи на прогулянці — сайт запише твій шлях, висоту й мітки, а потім збереже готовий GPX-файл.</p>
@@ -401,9 +448,17 @@
 
       function buildGpx(title, pts, wps) {
         const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const metaDesc = [
+          `Країна: ${$('metaCountry').value}`,
+          `Область: ${$('metaOblast').value}`,
+          `Масив: ${$('metaArea').value}`,
+          `Складність: ${$('metaDiff').value}`,
+          `Тривалість: ${$('metaDur').options[$('metaDur').selectedIndex].text}`,
+          `Доступ: ${$('metaAccess').options[$('metaAccess').selectedIndex].text}`
+        ].join(' | ');
         const trk = pts.map(p => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}">${p.alt != null ? `<ele>${Math.round(p.alt)}</ele>` : ''}</trkpt>`).join('\n');
         const wpXml = (wps || []).map(w => `  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lng.toFixed(6)}"><name>${esc(w.note)}</name></wpt>`).join('\n');
-        return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="2hike.info" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${esc(title)}</name></metadata>\n${wpXml}\n  <trk><name>${esc(title)}</name><trkseg>\n${trk}\n  </trkseg></trk>\n</gpx>`;
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="2hike.info" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${esc(title)}</name><desc>${esc(metaDesc)}</desc></metadata>\n${wpXml}\n  <trk><name>${esc(title)}</name><trkseg>\n${trk}\n  </trkseg></trk>\n</gpx>`;
       }
 
       $('btnDownloadGpx').onclick = () => {

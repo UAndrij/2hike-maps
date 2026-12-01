@@ -110,8 +110,37 @@
   <div class="layout">
     <aside class="sidebar">
       <input type="search" id="qInp" class="inp" placeholder="Пошук серед 370 локацій (Дністер, замок, озеро...)" />
-      <select id="regSel" class="inp"><option value="">Усі регіони України</option></select>
-      <select id="catSel" class="inp"><option value="">Усі категорії</option></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <select id="countrySel" class="inp"><option value="">Усі країни</option></select>
+        <select id="catSel" class="inp"><option value="">Усі категорії</option></select>
+      </div>
+      <select id="regSel" class="inp"><option value="">Усі регіони / області</option></select>
+      <details style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--petrol);user-select:none;">⚙️ Час візиту та поруч зі мною</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <select id="visitSel" class="inp" style="background:#fff;">
+            <option value="">Будь-який час на візит</option>
+            <option value="short">⏱ До 1–2 год (по дорозі)</option>
+            <option value="half">⏱ Пів дня (2–4 год)</option>
+            <option value="full">⏱ На цілий день</option>
+          </select>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btnNearMe" class="btn" style="flex:1;padding:7px 10px;font-size:12px;justify-content:center;cursor:pointer;">🎯 Поруч зі мною</button>
+            <select id="radSel" class="inp" style="width:92px;background:#fff;padding:7px 8px;font-size:12px;">
+              <option value="25">25 км</option>
+              <option value="50" selected>50 км</option>
+              <option value="100">100 км</option>
+              <option value="250">250 км</option>
+            </select>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <a href="https://2hike.info/listing/stays" target="_top" class="pill" style="margin:0;">🏡 Житло</a>
+            <a href="https://2hike.info/listing/spots" target="_top" class="pill" style="margin:0;">⛺ Споти</a>
+            <a href="https://2hike.info/listing/tours" target="_top" class="pill" style="margin:0;">🧭 Тури</a>
+          </div>
+          <button type="button" id="btnResetLocs" class="btn" style="padding:6px 10px;font-size:12px;justify-content:center;cursor:pointer;">↺ Скинути фільтри</button>
+        </div>
+      </details>
       <div class="cnt"><span id="cntLbl">Завантаження...</span><span>2hike Map</span></div>
       <div class="list" id="locList"></div>
     </aside>
@@ -188,34 +217,65 @@
         });
       }
 
+      let userPos = null;
+      const CAT_COLOR = {
+        'Водойми': '#1F5C6B', 'Природа': '#2E7D5B', 'Гори і каньйони': '#D96B38',
+        'Архітектура і фортеці': '#7B4B2A', 'Історія і культура': '#6B4E71',
+        'Екотуризм і ферми': '#4E8C4A', 'Міста і гіди': '#2C3E50', 'Активний відпочинок': '#C0392B'
+      };
+      function havKm(a, b) {
+        const R = 6371, rad = d => d * Math.PI / 180;
+        const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+        const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+        return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+      function makePin(cat) {
+        const c = CAT_COLOR[cat] || '#1F5C6B';
+        return L.divIcon({
+          className: '',
+          html: `<div style="width:16px;height:16px;border-radius:50%;background:${c};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);"></div>`,
+          iconSize: [16, 16], iconAnchor: [8, 8]
+        });
+      }
+
       function render() {
         renderChips();
         const q = $('qInp').value.trim().toLowerCase();
+        const country = $('countrySel').value;
         const reg = $('regSel').value;
         const cat = $('catSel').value;
-        const filtered = allLocs.filter(l => {
+        const visit = $('visitSel').value;
+        const maxKm = Number($('radSel').value || 50);
+
+        let filtered = allLocs.filter(l => {
+          if (country && (l.country || 'Україна') !== country) return false;
           if (reg && l.region !== reg) return false;
           if (cat && l.category !== cat) return false;
+          if (visit && l.visitBucket !== visit) return false;
+          if (userPos && havKm(userPos, l) > maxKm) return false;
           if (q && !`${l.name} ${l.region} ${l.category} ${l.summary || ''}`.toLowerCase().includes(q)) return false;
           return true;
         });
+        if (userPos) filtered = [...filtered].sort((a, b) => havKm(userPos, a) - havKm(userPos, b));
         $('cntLbl').textContent = `Показано ${filtered.length} із ${allLocs.length}`;
 
         cluster.clearLayers();
         const markers = filtered.map(l => {
-          const m = L.marker([l.lat, l.lng]);
+          const m = L.marker([l.lat, l.lng], { icon: makePin(l.category) });
           m.bindPopup(`<strong>${esc(l.name)}</strong><br/><small>${esc(l.category)} · ${esc(l.region)}</small>`);
           m.on('click', () => showDetail(l));
           return m;
         });
         cluster.addLayers(markers);
 
-        $('locList').innerHTML = filtered.slice(0, 150).map(l => `
+        $('locList').innerHTML = filtered.slice(0, 150).map(l => {
+          const distStr = userPos ? ` · ${havKm(userPos, l).toFixed(1)} км` : '';
+          return `
           <button type="button" class="item${activeId === l.id ? ' active' : ''}" data-id="${l.id}">
             <div class="item-t">${esc(l.name)}</div>
-            <div class="item-m">${esc(l.category)} · ${esc(l.region)}</div>
-          </button>
-        `).join('');
+            <div class="item-m">${esc(l.category)} · ${esc(l.region)}${distStr}</div>
+          </button>`;
+        }).join('');
         document.querySelectorAll('.item').forEach(b => {
           b.onclick = () => {
             const loc = allLocs.find(x => x.id === Number(b.dataset.id));
@@ -224,14 +284,40 @@
         });
       }
 
-      $('qInp').oninput = render;
-      $('regSel').onchange = render;
-      $('catSel').onchange = render;
+      ['qInp', 'countrySel', 'regSel', 'catSel', 'visitSel', 'radSel'].forEach(id => {
+        const el = $(id);
+        if (el) el.addEventListener(id === 'qInp' ? 'input' : 'change', render);
+      });
+
+      $('btnNearMe').onclick = () => {
+        if (!navigator.geolocation) return;
+        $('btnNearMe').textContent = '⏳ Шукаю GPS...';
+        navigator.geolocation.getCurrentPosition(pos => {
+          userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          $('btnNearMe').textContent = '✓ Поруч (активно)';
+          $('btnNearMe').style.background = '#122620';
+          $('btnNearMe').style.color = '#fff';
+          map.setView([userPos.lat, userPos.lng], 10);
+          render();
+        }, () => { $('btnNearMe').textContent = '🎯 Поруч зі мною'; }, { enableHighAccuracy: true });
+      };
+
+      $('btnResetLocs').onclick = () => {
+        userPos = null;
+        $('qInp').value = '';
+        ['countrySel', 'regSel', 'catSel', 'visitSel'].forEach(id => { $(id).value = ''; });
+        $('btnNearMe').textContent = '🎯 Поруч зі мною';
+        $('btnNearMe').style.background = '#fff';
+        $('btnNearMe').style.color = '#122620';
+        map.setView([49.0, 31.2], 6);
+        render();
+      };
 
       fetch('./data/locations.json')
         .then(r => r.json())
         .then(d => {
           allLocs = d.locations || [];
+          [...new Set(allLocs.map(l => l.country || 'Україна'))].sort().forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('countrySel').appendChild(o); });
           [...new Set(allLocs.map(l => l.region))].sort().forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = r; $('regSel').appendChild(o); });
           [...new Set(allLocs.map(l => l.category))].sort().forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('catSel').appendChild(o); });
           render();

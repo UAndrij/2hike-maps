@@ -190,6 +190,10 @@
     <aside class="sidebar">
       <input type="search" id="qInput" class="search-inp" placeholder="Пошук маршруту (Говерла, Петрос, Боржава...)" />
       <div class="filters-row">
+        <select id="countrySel" class="sel-inp"><option value="">Усі країни</option></select>
+        <select id="oblastSel" class="sel-inp"><option value="">Усі області</option></select>
+      </div>
+      <div class="filters-row">
         <select id="areaSel" class="sel-inp"><option value="">Усі масиви</option></select>
         <select id="diffSel" class="sel-inp">
           <option value="">Складність</option>
@@ -198,6 +202,40 @@
           <option value="Досвідчений">Досвідчений</option>
         </select>
       </div>
+      <details style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 10px;">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--petrol);user-select:none;">⚙️ Більше фільтрів і сортування</summary>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+          <div class="filters-row">
+            <select id="distSel" class="sel-inp" style="background:#fff;">
+              <option value="">Дистанція</option>
+              <option value="short">До 10 км</option>
+              <option value="mid">10 – 25 км</option>
+              <option value="long">Понад 25 км</option>
+            </select>
+            <select id="durSel" class="sel-inp" style="background:#fff;">
+              <option value="">Тривалість</option>
+              <option value="half">Пів дня (до 5 год)</option>
+              <option value="day">1 день</option>
+              <option value="multi">Багатоденний (2+ дні)</option>
+            </select>
+          </div>
+          <div class="filters-row">
+            <select id="typeSel" class="sel-inp" style="background:#fff;">
+              <option value="">Усі формати</option>
+              <option value="free">Безкоштовні</option>
+              <option value="yt">З 3D-відео</option>
+            </select>
+            <select id="sortSel" class="sel-inp" style="background:#fff;">
+              <option value="default">Сортування</option>
+              <option value="short">Найкоротші</option>
+              <option value="long">Найдовші</option>
+              <option value="asc">Набір висоти ↑</option>
+              <option value="title">За назвою (А–Я)</option>
+            </select>
+          </div>
+          <button type="button" id="btnResetFilters" class="btn" style="padding:6px 10px;font-size:12px;justify-content:center;">↺ Скинути всі фільтри</button>
+        </div>
+      </details>
       <div class="count-row">
         <span id="cntLbl">Завантаження...</span>
         <span>GPX · 2D/3D</span>
@@ -639,20 +677,42 @@
 
       function renderList() {
         const q = $('qInput').value.trim().toLowerCase();
+        const country = $('countrySel').value;
+        const oblast = $('oblastSel').value;
         const area = $('areaSel').value;
         const diff = $('diffSel').value;
-        const filtered = allRoutes.filter(r => {
+        const distF = $('distSel').value;
+        const durF = $('durSel').value;
+        const typeF = $('typeSel').value;
+        const sortF = $('sortSel').value;
+
+        let filtered = allRoutes.filter(r => {
+          if (country && (r.country || 'Україна') !== country) return false;
+          if (oblast && r.oblast !== oblast) return false;
           if (area && r.area !== area) return false;
           if (diff && r.difficulty !== diff) return false;
-          if (q && !`${r.title} ${r.area} ${r.difficulty}`.toLowerCase().includes(q)) return false;
+          if (distF === 'short' && (r.distanceM || 0) >= 10000) return false;
+          if (distF === 'mid' && ((r.distanceM || 0) < 10000 || (r.distanceM || 0) > 25000)) return false;
+          if (distF === 'long' && (r.distanceM || 0) <= 25000) return false;
+          if (durF && r.durationBucket !== durF) return false;
+          if (typeF === 'yt' && !r.youtubeUrl) return false;
+          if (typeF === 'free' && r.accessType === 'paid') return false;
+          if (q && !`${r.title} ${r.area} ${r.oblast || ''} ${r.difficulty}`.toLowerCase().includes(q)) return false;
           return true;
         });
+
+        if (sortF === 'short') filtered = [...filtered].sort((a, b) => (a.distanceM || 0) - (b.distanceM || 0));
+        else if (sortF === 'long') filtered = [...filtered].sort((a, b) => (b.distanceM || 0) - (a.distanceM || 0));
+        else if (sortF === 'asc') filtered = [...filtered].sort((a, b) => (b.ascentM || 0) - (a.ascentM || 0));
+        else if (sortF === 'title') filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title, 'uk'));
+
         $('cntLbl').textContent = `Показано ${filtered.length} із ${allRoutes.length}`;
         $('routeList').innerHTML = filtered.map(r => `
           <button type="button" class="route-item${activeRoute && activeRoute.slug === r.slug ? ' active' : ''}" data-slug="${esc(r.slug)}">
             <div class="r-title">${esc(r.title)}</div>
             <div class="r-meta">
               <span>${esc(r.area || 'Карпати')}</span>
+              ${r.oblast ? `<span>· ${esc(r.oblast)}</span>` : ''}
               <span>· ${(r.distanceM/1000).toFixed(1)} км</span>
               ${r.ascentM ? `<span>· ↑${Math.round(r.ascentM)}м</span>` : ''}
             </div>
@@ -668,9 +728,16 @@
 
       $('btnGpx').onclick = () => downloadGpx(activeRoute);
       $('btnGpxTop').onclick = () => downloadGpx(activeRoute);
-      $('qInput').oninput = renderList;
-      $('areaSel').onchange = renderList;
-      $('diffSel').onchange = renderList;
+      ['qInput', 'countrySel', 'oblastSel', 'areaSel', 'diffSel', 'distSel', 'durSel', 'typeSel', 'sortSel'].forEach(id => {
+        const el = $(id);
+        if (el) el.addEventListener(id === 'qInput' ? 'input' : 'change', renderList);
+      });
+      $('btnResetFilters').onclick = () => {
+        $('qInput').value = '';
+        ['countrySel', 'oblastSel', 'areaSel', 'diffSel', 'distSel', 'durSel', 'typeSel'].forEach(id => { $(id).value = ''; });
+        $('sortSel').value = 'default';
+        renderList();
+      };
 
       $('btnLayer').onclick = async () => {
         if (!map) return;
@@ -721,6 +788,10 @@
       async function boot() {
         const [style, routesRes] = await Promise.all([buildStyle(false), fetch('./data/routes.json').then(r => r.json())]);
         allRoutes = routesRes.routes || [];
+        const countries = [...new Set(allRoutes.map(r => r.country || 'Україна'))].sort();
+        countries.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('countrySel').appendChild(o); });
+        const oblasts = [...new Set(allRoutes.map(r => r.oblast).filter(Boolean))].sort();
+        oblasts.forEach(ob => { const o = document.createElement('option'); o.value = ob; o.textContent = ob; $('oblastSel').appendChild(o); });
         const areas = [...new Set(allRoutes.map(r => r.area).filter(Boolean))].sort();
         areas.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('areaSel').appendChild(o); });
 
