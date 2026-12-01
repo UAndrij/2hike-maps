@@ -181,7 +181,7 @@
       <a class="tab-link cta" href="./record.html">✨ Створити свій</a>
     </div>
     <div class="top-tabs">
-      <a class="tab-link" href="https://2hike.info/product/745155" target="_top">⚡ Live-доступ (120 ₴)</a>
+      <a class="tab-link" href="https://2hike.info/product/745155" target="_top">⚡ Підписка Hiker (від 120 ₴)</a>
       <a class="tab-link" href="https://2hike.info/routes-category" target="_top">🛒 Платні гайди</a>
     </div>
   </div>
@@ -247,58 +247,55 @@
         <div class="summary-txt" id="rSummary"></div>
         <div class="attr-box" id="rAttr" style="display:none;"></div>
 
-        <!-- LIVE ROUTE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE READY) -->
+        <!-- LIVE ROUTE CONDITIONS (HIKER SUBSCRIPTION ONLY + SUPABASE CLOUD DB) -->
         <div class="live-card" id="liveCard">
           <div class="live-head">
-            <div class="live-title">⚡ Live-стан маршруту (сніг, вода, проїзд)</div>
-            <span class="live-badge" id="liveBadge">🔒 Закрито · Live-пас</span>
+            <div class="live-title">⚡ Live-оновлення та коментарі (підписка Hiker)</div>
+            <span class="live-badge" id="liveBadge">🔒 Тільки для Hiker</span>
           </div>
           <div id="liveList"></div>
           <div class="live-gate" id="liveGate">
-            <strong style="font-size:14.5px;">Відкрий свіжий стан маршрутів перед виходом у гори</strong>
-            <p>Базовий трек і GPX — завжди безкоштовні. Live-доступ відкриває свіжі звіти (сніг, вода, завали, проїзд) на всі 131 маршрут і 370 локацій + закритий Клуб 2hike.</p>
+            <strong style="font-size:14.5px;">Підписка Hiker — Live-оновлення, коментарі та створення маршрутів</strong>
+            <p>Базовий трек і GPX — відкриті для всіх. Читати й додавати свіжі оновлення/коментарі (сніг, вода, завали, проїзд), записувати власні маршрути та заходити в Клуб 2hike можуть тільки учасники на підписці <strong>Hiker</strong>.</p>
 
             <div class="plans-grid">
               <a class="plan-card" href="https://2hike.info/product/745155" target="_top">
                 <div>
-                  <div class="plan-top"><span class="plan-name">1 місяць</span></div>
+                  <div class="plan-top"><span class="plan-name">Hiker · 1 місяць</span></div>
                   <div class="plan-price">120 ₴ <small>/ 30 дн.</small></div>
-                  <div class="plan-desc">Live-стан 131 маршруту + 370 локацій + Клуб на місяць.</div>
+                  <div class="plan-desc">Live-оновлення, коментарі, запис маршрутів + Клуб на місяць.</div>
                 </div>
-                <span class="plan-cta">Обрати →</span>
+                <span class="plan-cta">Обрати Hiker →</span>
               </a>
 
               <a class="plan-card hit" href="https://2hike.info/product/745157" target="_top">
                 <div>
-                  <div class="plan-top"><span class="plan-name">Сезонний пас</span><span class="plan-tag">ХІТ · -32%</span></div>
+                  <div class="plan-top"><span class="plan-name">Hiker · Сезон</span><span class="plan-tag">ХІТ · -32%</span></div>
                   <div class="plan-price">490 ₴ <small>/ 6 міс.</small></div>
-                  <div class="plan-desc">Весь похідний сезон + секретні споти та свіжі звіти гідів.</div>
+                  <div class="plan-desc">Весь похідний сезон + секретні споти та додавання своїх маршрутів.</div>
                 </div>
-                <span class="plan-cta">Обрати сезон →</span>
+                <span class="plan-cta">Обрати Сезон →</span>
               </a>
 
               <a class="plan-card" href="https://2hike.info/product/745158" target="_top">
                 <div>
-                  <div class="plan-top"><span class="plan-name">Річний Клуб</span><span class="plan-tag" style="background:#2E7D5B;">-45%</span></div>
+                  <div class="plan-top"><span class="plan-name">Hiker · Рік</span><span class="plan-tag" style="background:#2E7D5B;">-45%</span></div>
                   <div class="plan-price">790 ₴ <small>/ 12 міс.</small></div>
-                  <div class="plan-desc">Повний рік без обмежень: маршрути, локації, база знань і квитки.</div>
+                  <div class="plan-desc">Повний рік Hiker без обмежень: маршрути, коментарі, Клуб і база знань.</div>
                 </div>
-                <span class="plan-cta">Обрати рік →</span>
+                <span class="plan-cta">Обрати Рік →</span>
               </a>
             </div>
 
-            <div class="actions-row" style="margin-top:4px;">
-              <button type="button" class="btn" id="btnToggleReport" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28);">✍️ Або додай свій свіжий звіт (+7 днів безкоштовно)</button>
-            </div>
             <div class="code-row">
-              <input type="text" id="liveCodeInp" class="code-inp" placeholder="Вже маєш код активації після оплати? Введи тут..." />
-              <button type="button" class="btn" id="btnActivateCode" style="padding:8px 14px;font-size:12.5px;">Активувати</button>
+              <input type="text" id="liveCodeInp" class="code-inp" placeholder="Вже маєш код підписки Hiker? Введи для активації..." />
+              <button type="button" class="btn" id="btnActivateCode" style="padding:8px 14px;font-size:12.5px;">Активувати Hiker</button>
             </div>
             <div id="liveCodeMsg" style="font-size:12px;margin-top:6px;color:#F2B880;"></div>
           </div>
 
           <form class="report-form" id="reportForm">
-            <strong style="font-size:13.5px;">✍️ Додати свіжий стан маршруту (+7 днів Live-доступу)</strong>
+            <strong style="font-size:13.5px;">✍️ Додати оновлення або коментар (Hiker)</strong>
             <div class="filters-row">
               <input type="text" id="repAuthor" class="search-inp" placeholder="Твоє імʼя (напр. Андрій)" required />
               <select id="repTag" class="sel-inp">
@@ -312,7 +309,7 @@
             </div>
             <textarea id="repBody" class="search-inp" rows="2" placeholder="Опиши реальний стан стежки, води чи доїзду (дата, висота, поради)..." required></textarea>
             <div class="actions-row" style="margin-top:0;">
-              <button type="submit" class="btn btn-primary" style="padding:8px 16px;">Опублікувати звіт і відкрити +7 днів</button>
+              <button type="submit" class="btn btn-primary" style="padding:8px 16px;">Опублікувати оновлення</button>
               <button type="button" class="btn" id="btnCancelRep" style="padding:8px 14px;">Скасувати</button>
             </div>
           </form>
@@ -558,13 +555,14 @@
         const badge = $('liveBadge');
         if (isOpen) {
           const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
-          badge.textContent = `✓ Live-доступ відкрито (${daysLeft} дн.)`;
+          badge.textContent = `✓ Підписка Hiker активна (${daysLeft} дн.)`;
           badge.classList.add('open');
           $('liveGate').style.display = 'none';
         } else {
-          badge.textContent = '🔒 Закрито · Live-пас';
+          badge.textContent = '🔒 Тільки для Hiker';
           badge.classList.remove('open');
           $('liveGate').style.display = 'block';
+          $('reportForm').classList.remove('open');
         }
 
         const reports = await fetchRouteReports(r.slug);
@@ -576,13 +574,12 @@
             </div>
             <div class="${isOpen ? 'live-body' : 'live-blur'}">${esc(rep.body)}</div>
           </div>
-        `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn" id="btnAddMoreRep" style="padding:7px 14px;font-size:12.5px;">✍️ Додати свіжий звіт про цей маршрут</button></div>` : '');
+        `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
 
         const moreBtn = $('btnAddMoreRep');
         if (moreBtn) moreBtn.onclick = () => $('reportForm').classList.add('open');
       }
 
-      $('btnToggleReport').onclick = () => $('reportForm').classList.toggle('open');
       $('btnCancelRep').onclick = () => $('reportForm').classList.remove('open');
 
       $('btnActivateCode').onclick = async () => {
@@ -611,7 +608,7 @@
 
       $('reportForm').onsubmit = async (e) => {
         e.preventDefault();
-        if (!activeRoute) return;
+        if (!activeRoute || !getLiveAccess()) return;
         const author = $('repAuthor').value.trim();
         const tag = $('repTag').value;
         const body = $('repBody').value.trim();
@@ -623,14 +620,13 @@
         localStorage.setItem('2hike_live_reports', JSON.stringify(localAll));
 
         if (SB_URL && SB_KEY) {
-          fetch(`${SB_URL}/rest/v1/route_conditions`, {
+          await fetch(`${SB_URL}/rest/v1/route_conditions`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Prefer: 'return=minimal' },
             body: JSON.stringify({ route_slug: activeRoute.slug, author_name: author, status_tag: tag, summary: body, gps_verified: false })
           }).catch(() => {});
         }
 
-        grantLiveAccess(7, 'give_to_get');
         $('repBody').value = '';
         $('reportForm').classList.remove('open');
         renderLiveConditions(activeRoute);

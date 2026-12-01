@@ -81,6 +81,29 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       padding: 8px 10px; background: var(--bg); border-radius: 10px; font-size: 12.5px;
     }
+    .hiker-lock {
+      background: var(--ink); color: #F6F4EF; border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .hiker-lock p { font-size: 13px; color: rgba(246,244,239,.82); line-height: 1.45; }
+    .hiker-plans { display: flex; flex-direction: column; gap: 8px; }
+    .h-plan {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+      border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16);
+      color: #fff; font-size: 13px; font-weight: 600;
+    }
+    .h-plan:hover { border-color: var(--accent); background: rgba(217,107,56,.18); }
+    .h-plan.hit { border-color: var(--accent); background: rgba(217,107,56,.16); }
+    .h-code-row { display: flex; gap: 6px; }
+    .h-code-inp {
+      flex: 1; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22);
+      background: rgba(255,255,255,.1); color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none;
+    }
+    .h-code-inp::placeholder { color: rgba(255,255,255,.55); }
+    .hiker-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      background: rgba(46,125,91,.14); color: var(--moss); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -98,6 +121,25 @@
 
   <div class="wrap">
     <aside class="panel">
+      <div id="hikerLock" class="hiker-lock" style="display:none;">
+        <strong style="font-family:'Unbounded',sans-serif;font-size:15px;">🔒 Тільки на підписці Hiker</strong>
+        <p>Запис власних GPS-треків, побудова маршрутів по стежках та додавання Live-оновлень доступні учасникам із підпискою <strong>Hiker</strong>.</p>
+        <div class="hiker-plans">
+          <a class="h-plan" href="https://2hike.info/product/745155" target="_top"><span>Hiker · 1 місяць</span><strong>120 ₴ →</strong></a>
+          <a class="h-plan hit" href="https://2hike.info/product/745157" target="_top"><span>Hiker · Сезон (6 міс · ХІТ)</span><strong>490 ₴ →</strong></a>
+          <a class="h-plan" href="https://2hike.info/product/745158" target="_top"><span>Hiker · Рік (12 міс · -45%)</span><strong>790 ₴ →</strong></a>
+        </div>
+        <div class="h-code-row">
+          <input type="text" id="hikerCodeInp" class="h-code-inp" placeholder="Введи код підписки Hiker..." />
+          <button type="button" class="btn btn-primary" id="btnHikerAct" style="padding:8px 12px;font-size:12px;">OK</button>
+        </div>
+        <div id="hikerCodeMsg" style="font-size:12px;color:#F2B880;"></div>
+      </div>
+
+      <div id="hikerWorkspace" style="display:none;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="hiker-badge" id="hikerStatusBadge">✓ Hiker активна</span>
+      </div>
       <div class="mode-switch">
         <button type="button" class="mode-btn active" id="mRec">📍 Записати GPS</button>
         <button type="button" class="mode-btn" id="mPlan">🧭 Побудувати</button>
@@ -159,6 +201,7 @@
         <div class="st-l" style="margin-bottom:6px;">Твої збережені треки:</div>
         <div class="saved-list" id="savedList"></div>
       </div>
+      </div><!-- /hikerWorkspace -->
     </aside>
 
     <section class="map-box"><div id="map"></div></section>
@@ -167,6 +210,53 @@
   <script>
     (function () {
       const $ = (id) => document.getElementById(id);
+      const SB_URL = 'https://irkbzlvqfxjwzrtbenzm.supabase.co';
+      const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
+      const VALID_LOCAL_CODES = { '2HIKE-LIVE': 30, '2HIKE-SEASON': 180, '2HIKE-CLUB': 365, '2HIKE-TEST': 7 };
+
+      function getHikerAccess() {
+        try {
+          const obj = JSON.parse(localStorage.getItem('2hike_live_access') || 'null');
+          if (obj && obj.until && obj.until > Date.now()) return obj;
+        } catch {}
+        return null;
+      }
+
+      function syncHikerGate() {
+        const acc = getHikerAccess();
+        if (acc) {
+          const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
+          $('hikerLock').style.display = 'none';
+          $('hikerWorkspace').style.display = 'flex';
+          $('hikerStatusBadge').textContent = `✓ Підписка Hiker (${daysLeft} дн.)`;
+        } else {
+          $('hikerLock').style.display = 'flex';
+          $('hikerWorkspace').style.display = 'none';
+        }
+      }
+
+      $('btnHikerAct').onclick = async () => {
+        const raw = $('hikerCodeInp').value.trim().toUpperCase();
+        if (!raw) { $('hikerCodeMsg').textContent = 'Введи код підписки Hiker.'; return; }
+        let days = 0;
+        try {
+          const res = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, {
+            headers: { apikey: SB_KEY }
+          });
+          const rows = await res.json();
+          if (rows && rows[0]) days = Number(rows[0].duration_days || 30);
+        } catch {}
+        if (!days) days = VALID_LOCAL_CODES[raw] || 0;
+        if (days > 0) {
+          localStorage.setItem('2hike_live_access', JSON.stringify({ until: Date.now() + days * 86400000, plan: 'hiker' }));
+          $('hikerCodeMsg').textContent = '';
+          $('hikerCodeInp').value = '';
+          syncHikerGate();
+        } else {
+          $('hikerCodeMsg').textContent = 'Код не знайдено. Перевір правильність або обери тариф вище.';
+        }
+      };
+      syncHikerGate();
       const map = L.map('map').setView([48.16, 24.51], 12);
       L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
         maxZoom: 17, attribution: '© OpenTopoMap · OpenStreetMap'
@@ -298,7 +388,7 @@
       }
 
       map.on('click', (e) => {
-        if (mode !== 'plan') return;
+        if (mode !== 'plan' || !getHikerAccess()) return;
         planAnchors.push({ lat: e.latlng.lat, lng: e.latlng.lng, alt: null });
         rebuildPlannedTrack();
       });
