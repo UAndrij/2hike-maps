@@ -121,13 +121,17 @@
 
   <div class="wrap">
     <aside class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="hiker-badge" id="hikerStatusBadge">🆓 Free · Запис відкрито</span>
+        <a href="https://2hike.info/pages/plans" target="_top" style="font-size:12px;font-weight:700;color:var(--accent);text-decoration:underline;">Усі підписки →</a>
+      </div>
       <div id="hikerLock" class="hiker-lock" style="display:none;">
-        <strong style="font-family:'Unbounded',sans-serif;font-size:15px;">🔒 Тільки на підписці Hiker</strong>
-        <p>Запис власних GPS-треків, побудова маршрутів по стежках та додавання Live-оновлень доступні учасникам із підпискою <strong>Hiker</strong>.</p>
+        <strong style="font-family:'Unbounded',sans-serif;font-size:14.5px;">🔒 Завантаження GPX — з підписки Hiker</strong>
+        <p>Записувати GPS-трек і будувати маршрути можна безкоштовно. Експорт у GPX, Live-оновлення та публікація — на підписці <strong>Hiker / Explorer / Pro</strong>.</p>
         <div class="hiker-plans">
-          <a class="h-plan" href="https://2hike.info/product/745155" target="_top"><span>Hiker · 1 місяць</span><strong>120 ₴ →</strong></a>
-          <a class="h-plan hit" href="https://2hike.info/product/745157" target="_top"><span>Hiker · Сезон (6 міс · ХІТ)</span><strong>490 ₴ →</strong></a>
-          <a class="h-plan" href="https://2hike.info/product/745158" target="_top"><span>Hiker · Рік (12 міс · -45%)</span><strong>790 ₴ →</strong></a>
+          <a class="h-plan" href="https://2hike.info/product/745155" target="_top"><span>Hiker (GPX + Live)</span><strong>120 ₴/міс →</strong></a>
+          <a class="h-plan hit" href="https://2hike.info/product/745159" target="_top"><span>Explorer (Клуб + споти · ХІТ)</span><strong>240 ₴/міс →</strong></a>
+          <a class="h-plan" href="https://2hike.info/product/745160" target="_top"><span>Pro / Author (Гід і продаж)</span><strong>390 ₴/міс →</strong></a>
         </div>
         <div class="h-code-row">
           <input type="text" id="hikerCodeInp" class="h-code-inp" placeholder="Введи код підписки Hiker..." />
@@ -136,10 +140,7 @@
         <div id="hikerCodeMsg" style="font-size:12px;color:#F2B880;"></div>
       </div>
 
-      <div id="hikerWorkspace" style="display:none;flex-direction:column;gap:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="hiker-badge" id="hikerStatusBadge">✓ Hiker активна</span>
-      </div>
+      <div id="hikerWorkspace" style="display:flex;flex-direction:column;gap:14px;">
       <div class="mode-switch">
         <button type="button" class="mode-btn active" id="mRec">📍 Записати GPS</button>
         <button type="button" class="mode-btn" id="mPlan">🧭 Побудувати</button>
@@ -226,12 +227,13 @@
         const acc = getHikerAccess();
         if (acc) {
           const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
+          const tierLabel = (acc.plan || 'hiker').toUpperCase();
           $('hikerLock').style.display = 'none';
-          $('hikerWorkspace').style.display = 'flex';
-          $('hikerStatusBadge').textContent = `✓ Підписка Hiker (${daysLeft} дн.)`;
+          $('hikerStatusBadge').textContent = `✓ ${tierLabel} активна (${daysLeft} дн.)`;
+          $('btnDownloadGpx').textContent = '⬇️ Зберегти GPX';
         } else {
-          $('hikerLock').style.display = 'flex';
-          $('hikerWorkspace').style.display = 'none';
+          $('hikerStatusBadge').textContent = '🆓 Free · Запис відкрито (GPX у Hiker)';
+          $('btnDownloadGpx').textContent = '🔒 Зберегти GPX (Hiker)';
         }
       }
 
@@ -388,7 +390,7 @@
       }
 
       map.on('click', (e) => {
-        if (mode !== 'plan' || !getHikerAccess()) return;
+        if (mode !== 'plan') return;
         planAnchors.push({ lat: e.latlng.lat, lng: e.latlng.lng, alt: null });
         rebuildPlannedTrack();
       });
@@ -405,6 +407,12 @@
       }
 
       $('btnDownloadGpx').onclick = () => {
+        if (!getHikerAccess()) {
+          $('hikerLock').style.display = 'flex';
+          $('hikerLock').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          $('statusMsg').textContent = '🔒 Завантаження GPX доступне з підписки Hiker (запис треку — безкоштовний).';
+          return;
+        }
         if (trackPts.length < 2) { $('statusMsg').textContent = 'Додай щонайменше 2 точки, щоб зберегти GPX.'; return; }
         const title = $('trackTitle').value.trim() || '2hike-route';
         const blob = new Blob([buildGpx(title, trackPts, waypoints)], { type: 'application/gpx+xml' });

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Підписки 2hike — Free, Hiker, Explorer, Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F6F4EF; --surface: #FFFFFF; --ink: #122620; --ink-sec: #435750;
+      --accent: #D96B38; --accent-hover: #C05626; --petrol: #1F5C6B; --moss: #2E7D5B;
+      --border: rgba(18, 38, 32, 0.11);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Onest', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 18px 56px; }
+    .hero { text-align: center; max-width: 720px; margin: 0 auto 24px; }
+    .eyebrow {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase; color: var(--petrol);
+      background: rgba(31,92,107,.1); padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-family: 'Unbounded', sans-serif; font-size: clamp(24px, 3.2vw, 38px); line-height: 1.18; margin-bottom: 10px; }
+    .sub { color: var(--ink-sec); font-size: 15.5px; }
+
+    .period-switch {
+      display: inline-flex; gap: 6px; background: #fff; border: 1px solid var(--border);
+      padding: 5px; border-radius: 999px; margin: 18px auto 0;
+    }
+    .p-btn {
+      padding: 8px 16px; border-radius: 999px; border: 0; background: transparent;
+      font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-sec); cursor: pointer;
+    }
+    .p-btn.active { background: var(--ink); color: #fff; }
+    .p-save { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--accent); margin-left: 4px; }
+    .p-btn.active .p-save { color: #F2B880; }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 26px;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 22px 20px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 6px 20px rgba(18,38,32,.05); position: relative;
+    }
+    .card.hit {
+      background: var(--ink); color: #F6F4EF; border-color: var(--ink);
+      box-shadow: 0 18px 40px rgba(18,38,32,.2); transform: translateY(-4px);
+    }
+    .badge {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #fff; margin-bottom: 10px;
+    }
+    .tier-name { font-family: 'Unbounded', sans-serif; font-size: 18px; margin-bottom: 4px; }
+    .tier-for { font-size: 13px; color: var(--ink-sec); margin-bottom: 14px; }
+    .card.hit .tier-for { color: rgba(246,244,239,.75); }
+    .price { font-family: 'Unbounded', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 14px; }
+    .price small { font-family: 'Onest', sans-serif; font-size: 13px; font-weight: 500; opacity: .7; }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; font-size: 13.5px; }
+    li { display: flex; gap: 8px; align-items: flex-start; }
+    .yes { color: var(--moss); font-weight: 800; }
+    .card.hit .yes { color: #6FE3A7; }
+    .no { color: #99A39E; }
+    .cta {
+      display: inline-flex; align-items: center; justify-content: center; width: 100%;
+      padding: 11px 16px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--ink); transition: all .18s ease;
+    }
+    .cta:hover { border-color: var(--accent); color: var(--accent); }
+    .cta.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cta.primary:hover { background: var(--accent-hover); color: #fff; }
+    .cta.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    .activate-box {
+      max-width: 680px; margin: 32px auto 0; background: #fff; border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px 22px; text-align: center;
+    }
+    .code-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: center; }
+    .code-inp {
+      flex: 1 1 240px; max-width: 340px; padding: 10px 14px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    }
+    .btn-act {
+      padding: 10px 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff;
+      font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <span class="eyebrow">2hike · Підписки та доступи</span>
+      <h1>Обирай свій рівень подорожей</h1>
+      <p class="sub">Записувати маршрути й переглядати 2D/3D карту можна безкоштовно. Завантаження GPX, Live-оновлення, закритий Клуб і продаж власних маршрутів — за підпискою.</p>
+      <div class="period-switch">
+        <button type="button" class="p-btn active" data-p="1">1 місяць</button>
+        <button type="button" class="p-btn" data-p="6">6 місяців <span class="p-save">-32%</span></button>
+        <button type="button" class="p-btn" data-p="12">12 місяців <span class="p-save">-45%</span></button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <div class="tier-name">Free</div>
+          <div class="tier-for">Знайомство з 2hike</div>
+          <div class="price">0 ₴ <small>/ назавжди</small></div>
+          <ul>
+            <li><span class="yes">✓</span> 2D/3D карта 131 маршруту й 370 локацій</li>
+            <li><span class="yes">✓</span> Запис GPS-треку та конструктор на карті</li>
+            <li><span class="yes">✓</span> Відкритий блог, магазин і барахолка</li>
+            <li><span class="no">✕</span> Завантаження GPX-файлів</li>
+            <li><span class="no">✕</span> Live-оновлення та коментарі</li>
+          </ul>
+        </div>
+        <a class="cta" href="https://2hike.info/pages/routes-map" target="_top">Користуватися безкоштовно</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge" style="background:var(--petrol);">БАЗОВА</span>
+          <div class="tier-name">Hiker</div>
+          <div class="tier-for">Походи в гори та активні виїзди</div>
+          <div class="price" id="pHiker">120 ₴ <small>/ міс.</small></div>
+          <ul>
+            <li><span class="yes">✓</span> Усе з Free</li>
+            <li><span class="yes">✓</span> <strong>Завантаження GPX</strong> (131 маршрут + свої треки)</li>
+            <li><span class="yes">✓</span> <strong>Live-оновлення та коментарі</strong> (сніг, вода, проїзд)</li>
+            <li><span class="yes">✓</span> Публікація своїх безкоштовних маршрутів</li>
+            <li><span class="no">✕</span> Закритий Клуб та секретні споти</li>
+          </ul>
+        </div>
+        <a class="cta dark" id="lHiker" href="https://2hike.info/product/745155" target="_top">Обрати Hiker →</a>
+      </div>
+
+      <div class="card hit">
+        <div>
+          <span class="badge">ХІТ · КЛУБ 2HIKE</span>
+          <div class="tier-name">Explorer</div>
+          <div class="tier-for">Подорожі Україною, Європою й світом</div>
+          <div class="price" id="pExplorer">240 ₴ <small>/ міс.</small></div>
+          <ul>
+            <li><span class="yes">✓</span> Усе з <strong>Hiker</strong></li>
+            <li><span class="yes">✓</span> <strong>Закритий Клуб (/community)</strong></li>
+            <li><span class="yes">✓</span> <strong>Секретні споти</strong> та ночівлі без натовпів</li>
+            <li><span class="yes">✓</span> База знань: дешеві квитки, аеропорти, візи</li>
+            <li><span class="yes">✓</span> Знижки на житло/тури від партнерів</li>
+          </ul>
+        </div>
+        <a class="cta primary" id="lExplorer" href="https://2hike.info/product/745159" target="_top">Обрати Explorer →</a>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge" style="background:var(--moss);">ДЛЯ ГІДІВ І АВТОРІВ</span>
+          <div class="tier-name">Pro / Author</div>
+          <div class="tier-for">Гіди, автори маршрутів і продавці</div>
+          <div class="price" id="pPro">390 ₴ <small>/ міс.</small></div>
+          <ul>
+            <li><span class="yes">✓</span> Усе з <strong>Explorer</strong></li>
+            <li><span class="yes">✓</span> <strong>Продаж своїх платних маршрутів, гайдів і турів</strong></li>
+            <li><span class="yes">✓</span> Знижена комісія маркетплейсу (5–10%)</li>
+            <li><span class="yes">✓</span> Бейдж <strong>«Перевірений автор / гід 2hike»</strong></li>
+            <li><span class="yes">✓</span> Пріоритетне розміщення в каталозі</li>
+          </ul>
+        </div>
+        <a class="cta dark" id="lPro" href="https://2hike.info/product/745160" target="_top">Обрати Pro / Author →</a>
+      </div>
+    </div>
+
+    <div class="activate-box">
+      <strong style="font-family:'Unbounded',sans-serif;font-size:15px;">Уже оплатив підписку? Активуй код доступу</strong>
+      <p style="font-size:13px;color:var(--ink-sec);margin-top:4px;">Після оплати через Monobank або IBAN введи код — доступ одразу відкриється на всіх картах і маршрутах 2hike.</p>
+      <div class="code-row">
+        <input type="text" id="codeInp" class="code-inp" placeholder="Наприклад: 2HIKE-HIKER, 2HIKE-EXPLORER..." />
+        <button type="button" class="btn-act" id="btnAct">Активувати</button>
+      </div>
+      <div id="actMsg" style="font-size:13px;margin-top:10px;font-weight:600;color:var(--moss);"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SB_URL = 'https://irkbzlvqfxjwzrtbenzm.supabase.co';
+      const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
+      const DATA = {
+        1: { h: ['120 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745155'], e: ['240 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745159'], p: ['390 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745160'] },
+        6: { h: ['490 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745157'], e: ['990 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745159'], p: ['1 690 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745160'] },
+        12: { h: ['790 ₴ <small>/ рік</small>', 'https://2hike.info/product/745158'], e: ['1 590 ₴ <small>/ рік</small>', 'https://2hike.info/product/745159'], p: ['2 900 ₴ <small>/ рік</small>', 'https://2hike.info/product/745160'] }
+      };
+      document.querySelectorAll('.p-btn').forEach(b => {
+        b.onclick = () => {
+          document.querySelectorAll('.p-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          const d = DATA[b.dataset.p];
+          document.getElementById('pHiker').innerHTML = d.h[0];
+          document.getElementById('lHiker').href = d.h[1];
+          document.getElementById('pExplorer').innerHTML = d.e[0];
+          document.getElementById('lExplorer').href = d.e[1];
+          document.getElementById('pPro').innerHTML = d.p[0];
+          document.getElementById('lPro').href = d.p[1];
+        };
+      });
+
+      document.getElementById('btnAct').onclick = async () => {
+        const raw = document.getElementById('codeInp').value.trim().toUpperCase();
+        const msg = document.getElementById('actMsg');
+        if (!raw) { msg.style.color = '#D96B38'; msg.textContent = 'Введи код активації.'; return; }
+        try {
+          const r = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, { headers: { apikey: SB_KEY } });
+          const rows = await r.json();
+          if (rows && rows[0]) {
+            const days = Number(rows[0].duration_days || 30);
+            const tier = rows[0].tier || 'hiker';
+            localStorage.setItem('2hike_live_access', JSON.stringify({ until: Date.now() + days * 86400000, plan: tier }));
+            msg.style.color = '#2E7D5B';
+            msg.textContent = `✓ Підписку ${tier.toUpperCase()} активовано на ${days} днів! Тепер доступні GPX, Live-оновлення та всі функції.`;
+            return;
+          }
+        } catch {}
+        msg.style.color = '#D96B38';
+        msg.textContent = 'Код не знайдено. Перевір правильність написання.';
+      };
+    })();
+  </script>
+</body>
+</html>
