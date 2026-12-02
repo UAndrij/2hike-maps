@@ -171,31 +171,42 @@
     .code-inp::placeholder { color: rgba(255,255,255,.55); }
     .report-form { display: none; margin-top: 12px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
     .report-form.open { display: flex; flex-direction: column; gap: 9px; }
+    .topbar { justify-content:center; gap:clamp(16px,5vw,72px); }
+    .topbar h1 { font-size:clamp(20px,4vw,32px); }
+    .return-search, .live-gate a { text-decoration:underline; }
+    .return-search { display:inline-block; margin-bottom:12px; color:var(--petrol); }
+    .r-metrics { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:13px; }
+    .info-card .map-card { margin:14px 0; }
+    #gpxTerms, .route-links { margin:12px 0; }
+    .sel-inp { min-width:0; }
+    @media(max-width:920px) {
+      .layout { padding:8px; gap:12px; }
+      .sidebar { max-height:none; }
+      .route-list { max-height:38vh; flex:auto; }
+      .search-inp,.sel-inp { font-size:16px; min-height:44px; }
+      #map { height:clamp(280px,53vh,465px); }
+      .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .map-toolbar { position:static; padding:6px; }
+    }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="top-tabs">
-      <a class="tab-link active" href="./index.html">⛰️ Маршрути / Гайди (130)</a>
-      <a class="tab-link" href="./locations.html">🗺️ Місця (споти, памʼятки, житло)</a>
-      <a class="tab-link cta" href="./record.html">✨ Створити свій</a>
-    </div>
-    <div class="top-tabs">
-      <a class="tab-link" href="https://2hike.info/pages/plans" target="_top">⚡ Підписки (від 120 ₴)</a>
-      <a class="tab-link" href="https://2hike.info/routes-category" target="_top">🛒 Платні гайди</a>
-    </div>
-  </div>
+  <header class="topbar">
+    <h1>Мапа маршрутів</h1>
+    <a class="btn btn-primary" href="#qInput">Знайти маршрут</a>
+  </header>
 
   <div class="layout">
-    <aside class="sidebar">
-      <input type="search" id="qInput" class="search-inp" placeholder="Пошук маршруту (Говерла, Петрос, Боржава...)" />
+    <aside class="sidebar" aria-label="Пошук маршрутів">
+      <label for="qInput"><strong>Куди хочеш піти?</strong></label>
+      <input type="search" id="qInput" class="search-inp" placeholder="Назва або місцевість, наприклад Говерла" />
       <div class="filters-row">
-        <select id="countrySel" class="sel-inp"><option value="">Усі країни</option></select>
-        <select id="oblastSel" class="sel-inp"><option value="">Усі області</option></select>
+        <select aria-label="Країна" id="countrySel" class="sel-inp"><option value="">Усі країни</option></select>
+        <select aria-label="Область" id="oblastSel" class="sel-inp"><option value="">Усі області</option></select>
       </div>
       <div class="filters-row">
-        <select id="areaSel" class="sel-inp"><option value="">Усі масиви</option></select>
-        <select id="diffSel" class="sel-inp">
+        <select aria-label="Гірський масив" id="areaSel" class="sel-inp"><option value="">Усі масиви</option></select>
+        <select aria-label="Складність" id="diffSel" class="sel-inp">
           <option value="">Складність</option>
           <option value="Початківець">Початківець</option>
           <option value="Любитель">Любитель</option>
@@ -206,13 +217,13 @@
         <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--petrol);user-select:none;">⚙️ Більше фільтрів і сортування</summary>
         <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
           <div class="filters-row">
-            <select id="distSel" class="sel-inp" style="background:#fff;">
+            <select aria-label="Дистанція" id="distSel" class="sel-inp" style="background:#fff;">
               <option value="">Дистанція</option>
               <option value="short">До 10 км</option>
               <option value="mid">10 – 25 км</option>
               <option value="long">Понад 25 км</option>
             </select>
-            <select id="durSel" class="sel-inp" style="background:#fff;">
+            <select aria-label="Тривалість" id="durSel" class="sel-inp" style="background:#fff;">
               <option value="">Тривалість</option>
               <option value="half">Пів дня (до 5 год)</option>
               <option value="day">1 день</option>
@@ -220,12 +231,12 @@
             </select>
           </div>
           <div class="filters-row">
-            <select id="typeSel" class="sel-inp" style="background:#fff;">
+            <select aria-label="Формат" id="typeSel" class="sel-inp" style="background:#fff;">
               <option value="">Усі формати</option>
               <option value="free">Безкоштовні</option>
               <option value="yt">З 3D-відео</option>
             </select>
-            <select id="sortSel" class="sel-inp" style="background:#fff;">
+            <select aria-label="Сортування" id="sortSel" class="sel-inp" style="background:#fff;">
               <option value="default">Сортування</option>
               <option value="short">Найкоротші</option>
               <option value="long">Найдовші</option>
@@ -237,52 +248,58 @@
         </div>
       </details>
       <div class="count-row">
-        <span id="cntLbl">Завантаження...</span>
-        <span>GPX · 2D/3D</span>
+        <span id="cntLbl" role="status">Завантаження...</span>
+        
       </div>
       <div class="route-list" id="routeList"></div>
+      <div id="emptyResults" hidden>Маршрутів за цими умовами немає. <button type="button" id="clearSearch" class="btn">Очистити пошук і фільтри</button></div>
     </aside>
 
     <section class="main-col">
-      <div class="map-card">
-        <div class="map-toolbar">
-          <button class="m-btn" id="btnLayer" type="button">🛰️ Супутник</button>
-          <button class="m-btn" id="btn3d" type="button">🏔️ 3D-рельєф</button>
-          <button class="m-btn" id="btnFly" type="button">✈️ Проліт</button>
-          <button class="m-btn accent" id="btnGpxTop" type="button">⬇️ Завантажити GPX</button>
-        </div>
-        <div id="map"></div>
-      </div>
-
       <div class="info-card">
+        <a class="return-search" href="#qInput">← До пошуку маршрутів</a>
         <div class="badge-line">
           <span class="pill" id="rArea">Карпати</span>
           <span class="pill diff" id="rDiff">Любитель</span>
         </div>
-        <h1 id="rTitle">Завантаження маршруту...</h1>
+        <h2 id="rTitle" tabindex="-1">Завантаження маршруту…</h2>
 
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-lbl">Дистанція</div><div class="stat-val" id="sDist">—</div></div>
           <div class="stat-box"><div class="stat-lbl">Набір висоти</div><div class="stat-val" id="sAsc">—</div></div>
-          <div class="stat-box"><div class="stat-lbl">Тривалість</div><div class="stat-val" id="sDur">—</div></div>
+          <div class="stat-box"><div class="stat-lbl">Орієнтовний час</div><div class="stat-val" id="sDur">—</div></div>
           <div class="stat-box"><div class="stat-lbl">Висоти</div><div class="stat-val" id="sAlt">—</div></div>
         </div>
 
+        <div class="summary-txt" id="rSummary"></div>
+        <div class="actions-row">
+          <a href="#routeMap" class="btn btn-primary">Відкрити трек на мапі</a>
+        </div>
+        <div class="map-card" id="routeMap" tabindex="-1">
+        <div class="map-toolbar">
+          <button class="m-btn" id="btnLayer" type="button">🛰️ Супутник</button>
+          <button class="m-btn" id="btn3d" type="button">🏔️ 3D-рельєф</button>
+          <button class="m-btn" id="btnFly" type="button">✈️ Проліт</button>
+
+        </div>
+        <div id="map"></div>
+      </div>
         <div class="elev-box">
           <div class="elev-head">
-            <span>Профіль висот (наведи курсор на графік)</span>
+            <span>Профіль висот</span>
             <span id="elevTip">—</span>
           </div>
           <svg id="elevSvg" viewBox="0 0 600 105" preserveAspectRatio="none"></svg>
         </div>
 
+        <p id="gpxTerms">Перегляд треку на мапі безкоштовний. Завантаження GPX доступне з підпискою Hiker та вищими рівнями (від 120 ₴/міс).</p>
         <div class="actions-row">
-          <button class="btn btn-primary" id="btnGpx" type="button">⬇️ Завантажити GPX-трек</button>
+          <button aria-describedby="gpxTerms" class="btn btn-primary" id="btnGpx" type="button">⬇️ Завантажити GPX-трек</button>
           <a class="btn btn-dark" href="./record.html">📍 Записати або побудувати свій</a>
           <a class="btn" id="btnYt" href="#" target="_blank" rel="noopener" style="display:none;">🎬 3D-відеоогляд</a>
         </div>
 
-        <div class="summary-txt" id="rSummary"></div>
+
         <div class="attr-box" id="rAttr" style="display:none;"></div>
 
         <!-- LIVE ROUTE CONDITIONS (HIKER SUBSCRIPTION ONLY + SUPABASE CLOUD DB) -->
@@ -293,38 +310,8 @@
           </div>
           <div id="liveList"></div>
           <div class="live-gate" id="liveGate">
-            <strong style="font-size:14.5px;">Підписки 2hike — GPX, Live-оновлення, Клуб і продаж маршрутів</strong>
-            <p>Перегляд мапи й запис треку безкоштовні. Hiker відкриває GPX із мапи та Live-звіти, Explorer додає закритий клуб, а Pro / Author — продаж авторських гайдів. <a href="https://2hike.info/pages/plans" target="_top" style="color:#F2B880;text-decoration:underline;font-weight:600;">Порівняти всі тарифи (знижки до -45%) →</a></p>
-
-            <div class="plans-grid">
-              <a class="plan-card" href="https://2hike.info/product/745155" target="_top">
-                <div>
-                  <div class="plan-top"><span class="plan-name">Hiker</span><span class="plan-tag" style="background:#1F5C6B;">БАЗОВА</span></div>
-                  <div class="plan-price">120 ₴ <small>/ міс.</small></div>
-                  <div class="plan-desc">Завантаження GPX із мапи, зокрема власних треків. Читання Live-звітів і коментарі до маршрутів.</div>
-                </div>
-                <span class="plan-cta">Обрати Hiker →</span>
-              </a>
-
-              <a class="plan-card hit" href="https://2hike.info/product/745159" target="_top">
-                <div>
-                  <div class="plan-top"><span class="plan-name">Explorer</span><span class="plan-tag">ХІТ · КЛУБ</span></div>
-                  <div class="plan-price">240 ₴ <small>/ міс.</small></div>
-                  <div class="plan-desc">Усе з Hiker + закритий Клуб, секретні споти, квитки й база знань.</div>
-                </div>
-                <span class="plan-cta">Обрати Explorer →</span>
-              </a>
-
-              <a class="plan-card" href="https://2hike.info/product/745160" target="_top">
-                <div>
-                  <div class="plan-top"><span class="plan-name">Pro / Author</span><span class="plan-tag" style="background:#2E7D5B;">ГІД / АВТОР</span></div>
-                  <div class="plan-price">390 ₴ <small>/ міс.</small></div>
-                  <div class="plan-desc">Усе з Explorer + продаж своїх маршрутів, гайдів і турів, знижена комісія.</div>
-                </div>
-                <span class="plan-cta">Обрати Pro →</span>
-              </a>
-            </div>
-
+            <strong>Доступ до GPX і звітів зі стежки</strong>
+            <p><a href="https://2hike.info/pages/plans" target="_top">Порівняти підписки →</a></p>
             <div class="code-row">
               <input type="text" id="liveCodeInp" class="code-inp" placeholder="Вже маєш код підписки (Hiker / Explorer / Pro)? Введи тут..." />
               <button type="button" class="btn" id="btnActivateCode" style="padding:8px 14px;font-size:12.5px;">Активувати</button>
@@ -353,6 +340,10 @@
           </form>
         </div>
       </div>
+      <nav class="top-tabs route-links" aria-label="Для підготовки до походу">
+        <a class="tab-link" href="./locations.html">Місця та житло</a>
+        <a class="tab-link" href="https://2hike.info/routes-category" target="_top">Авторські гайди</a>
+      </nav>
     </section>
   </div>
 
@@ -502,15 +493,24 @@
         };
       }
 
+      function routeMetrics(r) {
+        const distance = Number.isFinite(r.distanceM) ? (r.distanceM / 1000).toLocaleString('uk-UA', {maximumFractionDigits: 1}) + ' км' : '';
+        const ascent = Number.isFinite(r.ascentM) ? '+' + Math.round(r.ascentM) + ' м' : '';
+        const minutes = Math.ceil(r.movingDurationS / 60);
+        const time = r.durationText || (minutes > 0 ? [Math.floor(minutes / 60) ? Math.floor(minutes / 60) + ' год' : '', minutes % 60 ? minutes % 60 + ' хв' : ''].filter(Boolean).join(' ') : '');
+        return {distance, ascent, time};
+      }
+
       function selectRoute(r) {
         activeRoute = r;
         if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; $('btnFly').classList.remove('active'); }
         $('rArea').textContent = r.area || 'Карпати';
-        $('rDiff').textContent = r.difficulty || 'Любитель';
+        $('rDiff').textContent = r.difficulty || 'Складність не вказана';
         $('rTitle').textContent = r.title;
-        $('sDist').textContent = r.distanceM ? `${(r.distanceM/1000).toFixed(1)} км` : '—';
-        $('sAsc').textContent = r.ascentM ? `+${Math.round(r.ascentM)} м` : '—';
-        $('sDur').textContent = r.durationText || (r.movingDurationS ? `${Math.round(r.movingDurationS/3600)} год` : '—');
+        const metrics = routeMetrics(r);
+        $('sDist').textContent = metrics.distance || '—';
+        $('sAsc').textContent = metrics.ascent || '—';
+        $('sDur').textContent = metrics.time || '—';
         $('sAlt').textContent = (r.minAlt != null && r.maxAlt != null) ? `${r.minAlt}–${r.maxAlt} м` : '—';
         $('rSummary').textContent = r.summary || '';
         if (r.youtubeUrl) { $('btnYt').href = r.youtubeUrl; $('btnYt').style.display = 'inline-flex'; }
@@ -701,31 +701,44 @@
         else if (sortF === 'title') filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title, 'uk'));
 
         $('cntLbl').textContent = `Показано ${filtered.length} із ${allRoutes.length}`;
-        $('routeList').innerHTML = filtered.map(r => `
+        $('routeList').innerHTML = filtered.map(r => {
+          const metrics = routeMetrics(r);
+          return `
           <button type="button" class="route-item${activeRoute && activeRoute.slug === r.slug ? ' active' : ''}" data-slug="${esc(r.slug)}">
             <div class="r-title">${esc(r.title)}</div>
             <div class="r-meta">
               <span>${esc(r.area || 'Карпати')}</span>
               ${r.oblast ? `<span>· ${esc(r.oblast)}</span>` : ''}
-              <span>· ${(r.distanceM/1000).toFixed(1)} км</span>
-              ${r.ascentM ? `<span>· ↑${Math.round(r.ascentM)}м</span>` : ''}
             </div>
-          </button>
-        `).join('');
+            <div class="r-metrics">
+              ${metrics.distance ? `<span>Довжина ${esc(metrics.distance)}</span>` : ''}
+              ${metrics.ascent ? `<span>Набір ${esc(metrics.ascent)}</span>` : ''}
+              ${metrics.time ? `<span>Час ≈ ${esc(metrics.time)}</span>` : ''}
+            </div>
+          </button>`;
+        }).join('');
+        $('emptyResults').hidden = filtered.length > 0;
         document.querySelectorAll('.route-item').forEach(btn => {
           btn.onclick = () => {
             const found = allRoutes.find(x => x.slug === btn.dataset.slug);
-            if (found) selectRoute(found);
+            if (found) {
+              selectRoute(found);
+              if (matchMedia('(max-width: 920px)').matches) {
+                $('rTitle').focus({preventScroll: true});
+                $('rTitle').scrollIntoView({block: 'start'});
+              }
+            }
           };
         });
       }
 
       $('btnGpx').onclick = () => downloadGpx(activeRoute);
-      $('btnGpxTop').onclick = () => downloadGpx(activeRoute);
+
       ['qInput', 'countrySel', 'oblastSel', 'areaSel', 'diffSel', 'distSel', 'durSel', 'typeSel', 'sortSel'].forEach(id => {
         const el = $(id);
         if (el) el.addEventListener(id === 'qInput' ? 'input' : 'change', renderList);
       });
+      $('clearSearch').onclick = () => { $('btnResetFilters').click(); $('qInput').focus(); };
       $('btnResetFilters').onclick = () => {
         $('qInput').value = '';
         ['countrySel', 'oblastSel', 'areaSel', 'diffSel', 'distSel', 'durSel', 'typeSel'].forEach(id => { $(id).value = ''; });
@@ -780,7 +793,7 @@
       };
 
       async function boot() {
-        const [style, routesRes] = await Promise.all([buildStyle(false), fetch('./data/routes.json').then(r => r.json())]);
+        const routesRes = await fetch('./data/routes.json').then(r => r.json());
         allRoutes = routesRes.routes || [];
         const countries = [...new Set(allRoutes.map(r => r.country || 'Україна'))].sort();
         countries.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('countrySel').appendChild(o); });
@@ -789,13 +802,18 @@
         const areas = [...new Set(allRoutes.map(r => r.area).filter(Boolean))].sort();
         areas.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; $('areaSel').appendChild(o); });
 
-        map = new maplibregl.Map({ container: 'map', style, center: [24.51, 48.16], zoom: 11 });
-        map.addControl(new maplibregl.NavigationControl(), 'top-right');
-
         const urlSlug = new URLSearchParams(location.search).get('slug');
         const initial = allRoutes.find(r => r.slug === urlSlug) || allRoutes.find(r => r.slug === 'zarosliak-hoverla') || allRoutes[0];
         renderList();
-        map.on('load', () => { if (initial) selectRoute(initial); });
+        if (initial) selectRoute(initial);
+        try {
+          const style = await buildStyle(false);
+        map = new maplibregl.Map({ container: 'map', style, center: [24.51, 48.16], zoom: 11 });
+        map.addControl(new maplibregl.NavigationControl(), 'top-right');
+          map.on('load', () => { if (activeRoute) renderTrackOnMap(activeRoute); });
+        } catch {
+          $('map').textContent = 'Мапу не вдалося завантажити. Дані маршруту й профіль висот доступні на цій сторінці.';
+        }
       }
       boot();
     })();
