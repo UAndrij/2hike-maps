@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2D/3D Мапа маршрутів Карпат (131 трек) — 2hike</title>
+  <title>2D/3D Мапа маршрутів Карпат — 2hike</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -288,20 +288,20 @@
         <!-- LIVE ROUTE CONDITIONS (HIKER SUBSCRIPTION ONLY + SUPABASE CLOUD DB) -->
         <div class="live-card" id="liveCard">
           <div class="live-head">
-            <div class="live-title">⚡ Live-оновлення та коментарі (підписка Hiker)</div>
-            <span class="live-badge" id="liveBadge">🔒 Тільки для Hiker</span>
+            <div class="live-title">⚡ Live-оновлення та коментарі (від рівня Hiker)</div>
+            <span class="live-badge" id="liveBadge">🔒 Від рівня Hiker</span>
           </div>
           <div id="liveList"></div>
           <div class="live-gate" id="liveGate">
             <strong style="font-size:14.5px;">Підписки 2hike — GPX, Live-оновлення, Клуб і продаж маршрутів</strong>
-            <p>Перегляд 2D/3D карти та запис свого треку — безкоштовні. Завантаження GPX, Live-оновлення/коментарі, закритий Клуб і продаж маршрутів — на підписці. <a href="https://2hike.info/pages/plans" target="_top" style="color:#F2B880;text-decoration:underline;font-weight:600;">Порівняти всі тарифи (знижки до -45%) →</a></p>
+            <p>Перегляд мапи й запис треку безкоштовні. Hiker відкриває GPX із мапи та Live-звіти, Explorer додає закритий клуб, а Pro / Author — продаж авторських гайдів. <a href="https://2hike.info/pages/plans" target="_top" style="color:#F2B880;text-decoration:underline;font-weight:600;">Порівняти всі тарифи (знижки до -45%) →</a></p>
 
             <div class="plans-grid">
               <a class="plan-card" href="https://2hike.info/product/745155" target="_top">
                 <div>
                   <div class="plan-top"><span class="plan-name">Hiker</span><span class="plan-tag" style="background:#1F5C6B;">БАЗОВА</span></div>
                   <div class="plan-price">120 ₴ <small>/ міс.</small></div>
-                  <div class="plan-desc">Завантаження GPX (131 маршрут + свої), Live-оновлення та коментарі.</div>
+                  <div class="plan-desc">Завантаження GPX із мапи, зокрема власних треків. Читання Live-звітів і коментарі до маршрутів.</div>
                 </div>
                 <span class="plan-cta">Обрати Hiker →</span>
               </a>
@@ -333,7 +333,7 @@
           </div>
 
           <form class="report-form" id="reportForm">
-            <strong style="font-size:13.5px;">✍️ Додати оновлення або коментар (Hiker)</strong>
+            <strong style="font-size:13.5px;">✍️ Додати оновлення або коментар (від рівня Hiker)</strong>
             <div class="filters-row">
               <input type="text" id="repAuthor" class="search-inp" placeholder="Твоє імʼя (напр. Андрій)" required />
               <select id="repTag" class="sel-inp">
@@ -404,7 +404,7 @@
         const session = await verifySessionServer();
         if (!session.valid) {
           $('liveCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          $('liveCodeMsg').textContent = '🔒 Завантаження GPX доступне з підписки Hiker (120 ₴/міс). Обери тариф або введи код нижче.';
+          $('liveCodeMsg').textContent = '🔒 Завантаження GPX доступне з рівня Hiker (від 120 ₴/міс). Обери тариф або введи код нижче.';
           return;
         }
         if (!r || !r.pts || !r.pts.length) return;
@@ -589,7 +589,7 @@
           badge.classList.add('open');
           $('liveGate').style.display = 'none';
         } else {
-          badge.textContent = '🔒 Тільки для Hiker';
+          badge.textContent = '🔒 Від рівня Hiker';
           badge.classList.remove('open');
           $('liveGate').style.display = 'block';
           $('reportForm').classList.remove('open');
@@ -597,7 +597,7 @@
 
         const reports = await fetchRouteReports(r.slug);
         if (!reports.length) {
-          $('liveList').innerHTML = `<div class="live-item"><div class="live-body" style="color:var(--ink-muted);">Поки немає свіжих звітів по цьому маршруту.${isOpen ? ' Додай першим!' : ' Додавати й читати оновлення можуть учасники підписки Hiker.'}</div></div>`
+          $('liveList').innerHTML = `<div class="live-item"><div class="live-body" style="color:var(--ink-muted);">Поки немає свіжих звітів по цьому маршруту.${isOpen ? ' Додай першим!' : ' Додавати й читати оновлення можуть учасники Hiker, Explorer і Pro / Author.'}</div></div>`
             + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
         } else {
           $('liveList').innerHTML = reports.map(rep => `
@@ -607,7 +607,7 @@
                 <span>${rep.verified ? '✓ GPS · ' : ''}<strong>${esc(rep.author)}</strong> · ${esc(rep.date)}</span>
               </div>
               ${rep.locked || !rep.body
-                ? `<div class="live-blur">Детальний звіт про стан стежки, джерела води та проїзд приховано на сервері — відкривається з підпискою Hiker.</div>`
+                ? `<div class="live-blur">Детальний звіт про стан стежки, джерела води та проїзд доступний учасникам Hiker, Explorer і Pro / Author.</div>`
                 : `<div class="live-body">${esc(rep.body)}</div>`}
             </div>
           `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
@@ -658,7 +658,7 @@
           });
           const data = await res.json();
           if (!data || !data.ok) {
-            $('liveCodeMsg').textContent = 'Потрібна активна підписка Hiker (підтверджується сервером).';
+            $('liveCodeMsg').textContent = 'Для публікації потрібен активний Hiker, Explorer або Pro / Author.';
             renderLiveConditions(activeRoute);
             return;
           }
