@@ -793,7 +793,7 @@
       };
 
       async function boot() {
-        const routesRes = await fetch('./data/routes.json').then(r => r.json());
+        const routesRes = await fetch('./data/routes.json?v=30d639ec').then(r => r.json());
         allRoutes = routesRes.routes || [];
         const countries = [...new Set(allRoutes.map(r => r.country || 'Україна'))].sort();
         countries.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('countrySel').appendChild(o); });
