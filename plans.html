@@ -191,8 +191,8 @@
       const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
       const DATA = {
         1: { h: ['120 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745155'], e: ['240 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745159'], p: ['390 ₴ <small>/ міс.</small>', 'https://2hike.info/product/745160'] },
-        6: { h: ['490 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745157'], e: ['990 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745159'], p: ['1 690 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745160'] },
-        12: { h: ['790 ₴ <small>/ рік</small>', 'https://2hike.info/product/745158'], e: ['1 590 ₴ <small>/ рік</small>', 'https://2hike.info/product/745159'], p: ['2 900 ₴ <small>/ рік</small>', 'https://2hike.info/product/745160'] }
+        6: { h: ['490 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745157'], e: ['990 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745169'], p: ['1 690 ₴ <small>/ 6 міс.</small>', 'https://2hike.info/product/745171'] },
+        12: { h: ['790 ₴ <small>/ рік</small>', 'https://2hike.info/product/745158'], e: ['1 590 ₴ <small>/ рік</small>', 'https://2hike.info/product/745170'], p: ['2 900 ₴ <small>/ рік</small>', 'https://2hike.info/product/745172'] }
       };
       document.querySelectorAll('.p-btn').forEach(b => {
         b.onclick = () => {
@@ -212,20 +212,24 @@
         const raw = document.getElementById('codeInp').value.trim().toUpperCase();
         const msg = document.getElementById('actMsg');
         if (!raw) { msg.style.color = '#D96B38'; msg.textContent = 'Введи код активації.'; return; }
+        msg.style.color = '#435750';
+        msg.textContent = 'Перевіряю код на сервері...';
         try {
-          const r = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, { headers: { apikey: SB_KEY } });
-          const rows = await r.json();
-          if (rows && rows[0]) {
-            const days = Number(rows[0].duration_days || 30);
-            const tier = rows[0].tier || 'hiker';
-            localStorage.setItem('2hike_live_access', JSON.stringify({ until: Date.now() + days * 86400000, plan: tier }));
+          const r = await fetch(`${SB_URL}/rest/v1/rpc/verify_access_code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_code: raw })
+          });
+          const res = await r.json();
+          if (res && res.valid && res.token) {
+            localStorage.setItem('2hike_session_token', res.token);
             msg.style.color = '#2E7D5B';
-            msg.textContent = `✓ Підписку ${tier.toUpperCase()} активовано на ${days} днів! Тепер доступні GPX, Live-оновлення та всі функції.`;
+            msg.textContent = `✓ Підписку ${String(res.tier || 'hiker').toUpperCase()} підтверджено сервером на ${res.days_left} днів!`;
             return;
           }
         } catch {}
         msg.style.color = '#D96B38';
-        msg.textContent = 'Код не знайдено. Перевір правильність написання.';
+        msg.textContent = 'Код недійсний або не знайдений. Перевір правильність написання.';
       };
     })();
   </script>

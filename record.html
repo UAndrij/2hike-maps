@@ -109,7 +109,7 @@
 <body>
   <div class="topbar">
     <div class="top-tabs">
-      <a class="tab-link" href="./index.html">⛰️ Маршрути / Гайди (131)</a>
+      <a class="tab-link" href="./index.html">⛰️ Маршрути / Гайди (130)</a>
       <a class="tab-link" href="./locations.html">🗺️ Місця (споти, памʼятки, житло)</a>
       <a class="tab-link active" href="./record.html">✨ Створити свій</a>
     </div>
@@ -260,23 +260,29 @@
       const $ = (id) => document.getElementById(id);
       const SB_URL = 'https://irkbzlvqfxjwzrtbenzm.supabase.co';
       const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
-      const VALID_LOCAL_CODES = { '2HIKE-LIVE': 30, '2HIKE-SEASON': 180, '2HIKE-CLUB': 365, '2HIKE-TEST': 7 };
 
-      function getHikerAccess() {
+      async function verifySessionServer() {
+        const tok = localStorage.getItem('2hike_session_token');
+        if (!tok) return { valid: false };
         try {
-          const obj = JSON.parse(localStorage.getItem('2hike_live_access') || 'null');
-          if (obj && obj.until && obj.until > Date.now()) return obj;
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/check_access_session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_token: tok })
+          });
+          const data = await res.json();
+          if (data && data.valid) return data;
         } catch {}
-        return null;
+        localStorage.removeItem('2hike_session_token');
+        return { valid: false };
       }
 
-      function syncHikerGate() {
-        const acc = getHikerAccess();
-        if (acc) {
-          const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
-          const tierLabel = (acc.plan || 'hiker').toUpperCase();
+      async function syncHikerGate() {
+        const acc = await verifySessionServer();
+        if (acc && acc.valid) {
+          const tierLabel = String(acc.tier || 'hiker').toUpperCase();
           $('hikerLock').style.display = 'none';
-          $('hikerStatusBadge').textContent = `✓ ${tierLabel} активна (${daysLeft} дн.)`;
+          $('hikerStatusBadge').textContent = `✓ ${tierLabel} підтверджено (${acc.days_left} дн.)`;
           $('btnDownloadGpx').textContent = '⬇️ Зберегти GPX';
         } else {
           $('hikerStatusBadge').textContent = '🆓 Free · Запис відкрито (GPX у Hiker)';
@@ -287,23 +293,23 @@
       $('btnHikerAct').onclick = async () => {
         const raw = $('hikerCodeInp').value.trim().toUpperCase();
         if (!raw) { $('hikerCodeMsg').textContent = 'Введи код підписки Hiker.'; return; }
-        let days = 0;
+        $('hikerCodeMsg').textContent = 'Перевіряю код на сервері...';
         try {
-          const res = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, {
-            headers: { apikey: SB_KEY }
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/verify_access_code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_code: raw })
           });
-          const rows = await res.json();
-          if (rows && rows[0]) days = Number(rows[0].duration_days || 30);
+          const data = await res.json();
+          if (data && data.valid && data.token) {
+            localStorage.setItem('2hike_session_token', data.token);
+            $('hikerCodeMsg').textContent = '';
+            $('hikerCodeInp').value = '';
+            await syncHikerGate();
+            return;
+          }
         } catch {}
-        if (!days) days = VALID_LOCAL_CODES[raw] || 0;
-        if (days > 0) {
-          localStorage.setItem('2hike_live_access', JSON.stringify({ until: Date.now() + days * 86400000, plan: 'hiker' }));
-          $('hikerCodeMsg').textContent = '';
-          $('hikerCodeInp').value = '';
-          syncHikerGate();
-        } else {
-          $('hikerCodeMsg').textContent = 'Код не знайдено. Перевір правильність або обери тариф вище.';
-        }
+        $('hikerCodeMsg').textContent = 'Код недійсний або не знайдений на сервері.';
       };
       syncHikerGate();
       const map = L.map('map').setView([48.16, 24.51], 12);
@@ -461,11 +467,12 @@
         return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="2hike.info" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>${esc(title)}</name><desc>${esc(metaDesc)}</desc></metadata>\n${wpXml}\n  <trk><name>${esc(title)}</name><trkseg>\n${trk}\n  </trkseg></trk>\n</gpx>`;
       }
 
-      $('btnDownloadGpx').onclick = () => {
-        if (!getHikerAccess()) {
+      $('btnDownloadGpx').onclick = async () => {
+        const acc = await verifySessionServer();
+        if (!acc || !acc.valid) {
           $('hikerLock').style.display = 'flex';
           $('hikerLock').scrollIntoView({ behavior: 'smooth', block: 'center' });
-          $('statusMsg').textContent = '🔒 Завантаження GPX доступне з підписки Hiker (запис треку — безкоштовний).';
+          $('statusMsg').textContent = '🔒 Завантаження GPX доступне з підписки Hiker (перевіряється сервером).';
           return;
         }
         if (trackPts.length < 2) { $('statusMsg').textContent = 'Додай щонайменше 2 точки, щоб зберегти GPX.'; return; }

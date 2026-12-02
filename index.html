@@ -176,7 +176,7 @@
 <body>
   <div class="topbar">
     <div class="top-tabs">
-      <a class="tab-link active" href="./index.html">⛰️ Маршрути / Гайди (131)</a>
+      <a class="tab-link active" href="./index.html">⛰️ Маршрути / Гайди (130)</a>
       <a class="tab-link" href="./locations.html">🗺️ Місця (споти, памʼятки, житло)</a>
       <a class="tab-link cta" href="./record.html">✨ Створити свій</a>
     </div>
@@ -400,8 +400,9 @@
         return style;
       }
 
-      function downloadGpx(r) {
-        if (!getLiveAccess()) {
+      async function downloadGpx(r) {
+        const session = await verifySessionServer();
+        if (!session.valid) {
           $('liveCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
           $('liveCodeMsg').textContent = '🔒 Завантаження GPX доступне з підписки Hiker (120 ₴/міс). Обери тариф або введи код нижче.';
           return;
@@ -526,79 +527,65 @@
         renderLiveConditions(r);
       }
 
-      // ===== LIVE CONDITIONS (PAID PASS + GIVE-TO-GET + SUPABASE LIVE CLOUD DB) =====
+      // ===== LIVE CONDITIONS (100% SERVER-VERIFIED VIA SUPABASE RPC) =====
       const SB_URL = 'https://irkbzlvqfxjwzrtbenzm.supabase.co';
       const SB_KEY = 'sb_publishable_H9NzQmkTPupQnrMGfrMayQ_z_5ZIp3p';
-      const VALID_LOCAL_CODES = { '2HIKE-LIVE': 30, '2HIKE-SEASON': 180, '2HIKE-CLUB': 365, '2HIKE-TEST': 7 };
+      let serverSession = { valid: false, tier: null, days_left: 0 };
 
-      function getLiveAccess() {
+      function getToken() {
+        return localStorage.getItem('2hike_session_token') || null;
+      }
+
+      async function verifySessionServer() {
+        const tok = getToken();
+        if (!tok) { serverSession = { valid: false }; return serverSession; }
         try {
-          const obj = JSON.parse(localStorage.getItem('2hike_live_access') || 'null');
-          if (obj && obj.until && obj.until > Date.now()) return obj;
-        } catch {}
-        return null;
-      }
-
-      function grantLiveAccess(days, plan) {
-        const until = Date.now() + days * 86400000;
-        const obj = { until, plan };
-        localStorage.setItem('2hike_live_access', JSON.stringify(obj));
-        return obj;
-      }
-
-      function getSeedConditions(r) {
-        const area = r.area || 'Карпати';
-        return [
-          {
-            author: 'Олег (гід 2hike)',
-            tag: '❄️ Сніг / наст / лід',
-            date: '2 дні тому',
-            verified: true,
-            body: `На хребті (${area}) вище 1650 м місцями тримається щільний наст і вітер 10–12 м/с. Рекомендуємо трекінгові палиці, вітрозахист і льодоступи на ранковий підйом.`
-          },
-          {
-            author: 'Ірина К.',
-            tag: '💧 Вода в джерелах є',
-            date: '4 дні тому',
-            verified: true,
-            body: `Основне джерело біля виходу з лісу повноводне, воду можна набрати без черги. Підʼїзд до старту маршруту проїзний для звичайного легкового авто.`
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/check_access_session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_token: tok })
+          });
+          const data = await res.json();
+          if (data && data.valid) {
+            serverSession = data;
+            return serverSession;
           }
-        ];
+        } catch {}
+        localStorage.removeItem('2hike_session_token');
+        serverSession = { valid: false };
+        return serverSession;
       }
 
       async function fetchRouteReports(slug) {
-        const localAll = JSON.parse(localStorage.getItem('2hike_live_reports') || '{}');
-        const localItems = localAll[slug] || [];
-        if (SB_URL && SB_KEY) {
-          try {
-            const res = await fetch(`${SB_URL}/rest/v1/route_conditions?route_slug=eq.${encodeURIComponent(slug)}&order=created_at.desc&limit=10`, {
-              headers: { apikey: SB_KEY }
-            });
-            if (res.ok) {
-              const rows = await res.json();
-              if (rows.length) {
-                return rows.map(x => ({
-                  author: x.author_name || 'Мандрівник',
-                  tag: x.status_tag || '☀️ Стан стежки',
-                  date: new Date(x.created_at).toLocaleDateString('uk-UA'),
-                  verified: Boolean(x.gps_verified),
-                  body: x.summary
-                }));
-              }
-            }
-          } catch {}
-        }
-        return [...localItems, ...getSeedConditions(activeRoute || {})];
+        const tok = getToken();
+        try {
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/get_route_conditions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_slug: slug, p_token: tok })
+          });
+          if (res.ok) {
+            const rows = await res.json();
+            return (rows || []).map(x => ({
+              author: x.author_name || 'Мандрівник',
+              tag: x.status_tag || '☀️ Стан стежки',
+              date: new Date(x.created_at).toLocaleDateString('uk-UA'),
+              verified: Boolean(x.gps_verified),
+              locked: Boolean(x.locked),
+              body: x.summary
+            }));
+          }
+        } catch {}
+        return [];
       }
 
       async function renderLiveConditions(r) {
         if (!r) return;
-        const acc = getLiveAccess();
-        const isOpen = Boolean(acc);
+        const acc = await verifySessionServer();
+        const isOpen = Boolean(acc && acc.valid);
         const badge = $('liveBadge');
         if (isOpen) {
-          const daysLeft = Math.max(1, Math.ceil((acc.until - Date.now()) / 86400000));
-          badge.textContent = `✓ Підписка Hiker активна (${daysLeft} дн.)`;
+          badge.textContent = `✓ ${String(acc.tier || 'Hiker').toUpperCase()} підтверджено (${acc.days_left} дн.)`;
           badge.classList.add('open');
           $('liveGate').style.display = 'none';
         } else {
@@ -609,15 +596,22 @@
         }
 
         const reports = await fetchRouteReports(r.slug);
-        $('liveList').innerHTML = reports.map(rep => `
-          <div class="live-item">
-            <div class="live-meta">
-              <span class="live-tag">${esc(rep.tag)}</span>
-              <span>${rep.verified ? '✓ GPS · ' : ''}<strong>${esc(rep.author)}</strong> · ${esc(rep.date)}</span>
+        if (!reports.length) {
+          $('liveList').innerHTML = `<div class="live-item"><div class="live-body" style="color:var(--ink-muted);">Поки немає свіжих звітів по цьому маршруту.${isOpen ? ' Додай першим!' : ' Додавати й читати оновлення можуть учасники підписки Hiker.'}</div></div>`
+            + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
+        } else {
+          $('liveList').innerHTML = reports.map(rep => `
+            <div class="live-item">
+              <div class="live-meta">
+                <span class="live-tag">${esc(rep.tag)}</span>
+                <span>${rep.verified ? '✓ GPS · ' : ''}<strong>${esc(rep.author)}</strong> · ${esc(rep.date)}</span>
+              </div>
+              ${rep.locked || !rep.body
+                ? `<div class="live-blur">Детальний звіт про стан стежки, джерела води та проїзд приховано на сервері — відкривається з підпискою Hiker.</div>`
+                : `<div class="live-body">${esc(rep.body)}</div>`}
             </div>
-            <div class="${isOpen ? 'live-body' : 'live-blur'}">${esc(rep.body)}</div>
-          </div>
-        `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
+          `).join('') + (isOpen ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary" id="btnAddMoreRep" style="padding:8px 16px;font-size:12.5px;">✍️ Додати оновлення / коментар</button></div>` : '');
+        }
 
         const moreBtn = $('btnAddMoreRep');
         if (moreBtn) moreBtn.onclick = () => $('reportForm').classList.add('open');
@@ -628,47 +622,47 @@
       $('btnActivateCode').onclick = async () => {
         const raw = $('liveCodeInp').value.trim().toUpperCase();
         if (!raw) { $('liveCodeMsg').textContent = 'Введи код активації.'; return; }
-        let days = 0;
-        if (SB_URL && SB_KEY) {
-          try {
-            const res = await fetch(`${SB_URL}/rest/v1/access_codes?code=eq.${encodeURIComponent(raw)}&is_active=eq.true&limit=1`, {
-              headers: { apikey: SB_KEY }
-            });
-            const rows = await res.json();
-            if (rows && rows[0]) days = Number(rows[0].duration_days || 30);
-          } catch {}
-        }
-        if (!days) days = VALID_LOCAL_CODES[raw] || 0;
-        if (days > 0) {
-          grantLiveAccess(days, 'paid_pass');
-          $('liveCodeMsg').textContent = '';
-          $('liveCodeInp').value = '';
-          renderLiveConditions(activeRoute);
-        } else {
-          $('liveCodeMsg').textContent = 'Код не знайдено. Перевір правильність або купи Live-доступ вище.';
-        }
+        $('liveCodeMsg').textContent = 'Перевіряю код на сервері...';
+        try {
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/verify_access_code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_code: raw })
+          });
+          const data = await res.json();
+          if (data && data.valid && data.token) {
+            localStorage.setItem('2hike_session_token', data.token);
+            $('liveCodeMsg').textContent = '';
+            $('liveCodeInp').value = '';
+            renderLiveConditions(activeRoute);
+            return;
+          }
+        } catch {}
+        $('liveCodeMsg').textContent = 'Код недійсний або не знайдений на сервері. Перевір правильність або обери тариф вище.';
       };
 
       $('reportForm').onsubmit = async (e) => {
         e.preventDefault();
-        if (!activeRoute || !getLiveAccess()) return;
+        if (!activeRoute) return;
+        const tok = getToken();
         const author = $('repAuthor').value.trim();
         const tag = $('repTag').value;
         const body = $('repBody').value.trim();
-        if (!author || !body) return;
+        if (!author || !body || !tok) return;
 
-        const localAll = JSON.parse(localStorage.getItem('2hike_live_reports') || '{}');
-        localAll[activeRoute.slug] = localAll[activeRoute.slug] || [];
-        localAll[activeRoute.slug].unshift({ author, tag, body, date: 'щойно', verified: false });
-        localStorage.setItem('2hike_live_reports', JSON.stringify(localAll));
-
-        if (SB_URL && SB_KEY) {
-          await fetch(`${SB_URL}/rest/v1/route_conditions`, {
+        try {
+          const res = await fetch(`${SB_URL}/rest/v1/rpc/add_route_condition`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Prefer: 'return=minimal' },
-            body: JSON.stringify({ route_slug: activeRoute.slug, author_name: author, status_tag: tag, summary: body, gps_verified: false })
-          }).catch(() => {});
-        }
+            headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+            body: JSON.stringify({ p_token: tok, p_slug: activeRoute.slug, p_author: author, p_tag: tag, p_summary: body })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            $('liveCodeMsg').textContent = 'Потрібна активна підписка Hiker (підтверджується сервером).';
+            renderLiveConditions(activeRoute);
+            return;
+          }
+        } catch { return; }
 
         $('repBody').value = '';
         $('reportForm').classList.remove('open');
