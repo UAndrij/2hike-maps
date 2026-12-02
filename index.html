@@ -265,12 +265,13 @@
         <h2 id="rTitle" tabindex="-1">Завантаження маршруту…</h2>
 
         <div class="stats-grid">
-          <div class="stat-box"><div class="stat-lbl">Дистанція</div><div class="stat-val" id="sDist">—</div></div>
+          <div class="stat-box"><div class="stat-lbl" id="distanceLabel">Дистанція</div><div class="stat-val" id="sDist">—</div></div>
           <div class="stat-box"><div class="stat-lbl">Набір висоти</div><div class="stat-val" id="sAsc">—</div></div>
-          <div class="stat-box"><div class="stat-lbl">Орієнтовний час</div><div class="stat-val" id="sDur">—</div></div>
+          <div class="stat-box"><div class="stat-lbl" id="durationLabel">Орієнтовний час</div><div class="stat-val" id="sDur">—</div></div>
           <div class="stat-box"><div class="stat-lbl">Висоти</div><div class="stat-val" id="sAlt">—</div></div>
         </div>
 
+        <p id="returnNote" hidden></p>
         <div class="summary-txt" id="rSummary"></div>
         <div class="actions-row">
           <a href="#routeMap" class="btn btn-primary">Відкрити трек на мапі</a>
@@ -508,9 +509,13 @@
         $('rDiff').textContent = r.difficulty || 'Складність не вказана';
         $('rTitle').textContent = r.title;
         const metrics = routeMetrics(r);
+        $('distanceLabel').textContent = r.oneWayFinish ? 'В один бік' : 'Дистанція';
+        $('durationLabel').textContent = r.oneWayFinish ? 'Час із поверненням' : 'Орієнтовний час';
+        $('returnNote').hidden = !r.oneWayFinish;
+        $('returnNote').textContent = r.oneWayFinish ? `Трек закінчується ${r.oneWayFinish}. Зворотний шлях слід планувати окремо.` : '';
         $('sDist').textContent = metrics.distance || '—';
         $('sAsc').textContent = metrics.ascent || '—';
-        $('sDur').textContent = metrics.time || '—';
+        $('sDur').textContent = r.oneWayFinish ? 'Невідомо' : (metrics.time || '—');
         $('sAlt').textContent = (r.minAlt != null && r.maxAlt != null) ? `${r.minAlt}–${r.maxAlt} м` : '—';
         $('rSummary').textContent = r.summary || '';
         if (r.youtubeUrl) { $('btnYt').href = r.youtubeUrl; $('btnYt').style.display = 'inline-flex'; }
@@ -711,9 +716,9 @@
               ${r.oblast ? `<span>· ${esc(r.oblast)}</span>` : ''}
             </div>
             <div class="r-metrics">
-              ${metrics.distance ? `<span>Довжина ${esc(metrics.distance)}</span>` : ''}
+              ${metrics.distance ? `<span>${r.oneWayFinish ? 'В один бік' : 'Довжина'} ${esc(metrics.distance)}</span>` : ''}
               ${metrics.ascent ? `<span>Набір ${esc(metrics.ascent)}</span>` : ''}
-              ${metrics.time ? `<span>Час ≈ ${esc(metrics.time)}</span>` : ''}
+              ${r.oneWayFinish ? '<span>Час із поверненням невідомий</span>' : metrics.time ? `<span>Час ≈ ${esc(metrics.time)}</span>` : ''}
             </div>
           </button>`;
         }).join('');
@@ -793,7 +798,7 @@
       };
 
       async function boot() {
-        const routesRes = await fetch('./data/routes.json?v=30d639ec').then(r => r.json());
+        const routesRes = await fetch('./data/routes.json?v=61c09aee19db').then(r => r.json());
         allRoutes = routesRes.routes || [];
         const countries = [...new Set(allRoutes.map(r => r.country || 'Україна'))].sort();
         countries.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('countrySel').appendChild(o); });
