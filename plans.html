@@ -90,14 +90,27 @@
       padding: 10px 20px; border-radius: 999px; border: 0; background: var(--accent); color: #fff;
       font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer;
     }
+    .access-guide { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:16px; margin:0 0 32px; }
+    .access-guide article { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; display:flex; flex-direction:column; }
+    .access-guide h2,.hero h2 { font-size:1.15rem; line-height:1.35; }
+    .access-guide p { color:var(--ink-sec); line-height:1.5; margin:8px 0 14px; flex:1; }
+    .access-guide a { color:var(--petrol); font-weight:700; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="hero">
       <span class="eyebrow">2hike · Підписки та доступи</span>
-      <h1>Обирай свій рівень подорожей</h1>
-      <p class="sub">Записувати маршрути й переглядати 2D/3D карту можна безкоштовно. Завантаження GPX, Live-оновлення, закритий Клуб і продаж власних маршрутів — за підпискою.</p>
+      <h1>Що доступно безкоштовно і що дає підписка</h1>
+      <p class="sub">Мапа й конструктор відкриті для всіх. Hiker додає завантаження треків із мапи та звіти з походів. У магазині кожен гайд має власні умови отримання.</p>
+    </div>
+    <section class="access-guide" aria-label="Як отримати маршрут">
+      <article><h2>Спланувати похід</h2><p>За 0 ₴ можна переглянути маршрут, побудувати свій шлях або записати GPS-трек. Ціну файлу в магазині вказано окремо: для маршруту до Несамовитого GPX коштує 0 ₴ після оформлення.</p><a href="https://2hike.info/product/745028" target="_top">Умови для Несамовитого →</a></article>
+      <article><h2>Перевірити стан стежки</h2><p>Hiker відкриває повний текст Live-звітів і коментарі. За перевіркою <time datetime="2026-12-02">2 грудня 2026 року</time> на маршруті Заросляк — Говерла було два звіти, на решті 129 маршрутів свіжих звітів не відображалося.</p><a href="./index.html?slug=zarosliak-hoverla" target="_top">Переглянути дати звітів на Говерлі →</a></article>
+      <article><h2>Отримати авторський гайд</h2><p>Якщо автор пропонує гайд як окремий товар, на його сторінці вказані ціна й склад комплекту. Перед замовленням перевір, чи доступні обіцяні GPX і PDF.</p><a href="https://2hike.info/routes-category" target="_top">Знайти гайд у каталозі →</a></article>
+    </section>
+    <div class="hero">
+      <h2>Обери строк доступу</h2>
       <div class="period-switch">
         <button type="button" class="p-btn active" data-p="1">1 місяць</button>
         <button type="button" class="p-btn" data-p="6">6 місяців <span class="p-save">-32%</span></button>
@@ -112,10 +125,10 @@
           <div class="tier-for">Знайомство з 2hike</div>
           <div class="price">0 ₴ <small>/ назавжди</small></div>
           <ul>
-            <li><span class="yes">✓</span> 2D/3D карта маршрутів Карпат і локацій України</li>
+            <li><span class="yes">✓</span> 2D/3D мапа маршрутів і місць</li>
             <li><span class="yes">✓</span> Запис GPS-треку та конструктор на карті</li>
             <li><span class="yes">✓</span> Відкритий блог, магазин і барахолка</li>
-            <li><span class="no">✕</span> Завантаження GPX-файлів</li>
+            <li><span class="no">✕</span> Завантаження GPX із мапи</li>
             <li><span class="no">✕</span> Live-оновлення та коментарі</li>
           </ul>
         </div>
@@ -126,11 +139,11 @@
         <div>
           <span class="badge" style="background:var(--petrol);">БАЗОВА</span>
           <div class="tier-name">Hiker</div>
-          <div class="tier-for">Походи в гори та активні виїзди</div>
+          <div class="tier-for">Треки з мапи та звіти про умови на маршруті</div>
           <div class="price" id="pHiker">120 ₴ <small>/ міс.</small></div>
           <ul>
             <li><span class="yes">✓</span> Усе з Free</li>
-            <li><span class="yes">✓</span> <strong>Завантаження GPX</strong> (131 маршрут + свої треки)</li>
+            <li><span class="yes">✓</span> <strong>Завантаження GPX із мапи</strong>, зокрема власних треків</li>
             <li><span class="yes">✓</span> <strong>Live-оновлення та коментарі</strong> (сніг, вода, проїзд)</li>
             <li><span class="yes">✓</span> Публікація своїх безкоштовних маршрутів</li>
             <li><span class="no">✕</span> Закритий Клуб та секретні споти</li>
@@ -147,7 +160,7 @@
           <div class="price" id="pExplorer">240 ₴ <small>/ міс.</small></div>
           <ul>
             <li><span class="yes">✓</span> Усе з <strong>Hiker</strong></li>
-            <li><span class="yes">✓</span> <strong>Закритий Клуб (/community)</strong></li>
+            <li><span class="yes">✓</span> <strong>Закритий клуб 2hike</strong></li>
             <li><span class="yes">✓</span> <strong>Секретні споти</strong> та ночівлі без натовпів</li>
             <li><span class="yes">✓</span> База знань: дешеві квитки, аеропорти, візи</li>
             <li><span class="yes">✓</span> Знижки на житло/тури від партнерів</li>
@@ -176,9 +189,9 @@
 
     <div class="activate-box">
       <strong style="font-family:'Unbounded',sans-serif;font-size:15px;">Уже оплатив підписку? Активуй код доступу</strong>
-      <p style="font-size:13px;color:var(--ink-sec);margin-top:4px;">Після оплати через Monobank або IBAN введи код — доступ одразу відкриється на всіх картах і маршрутах 2hike.</p>
+      <p style="font-size:13px;color:var(--ink-sec);margin-top:4px;">Введи отриманий код, щоб активувати оплачений рівень доступу на мапі 2hike.</p>
       <div class="code-row">
-        <input type="text" id="codeInp" class="code-inp" placeholder="Наприклад: 2HIKE-HIKER, 2HIKE-EXPLORER..." />
+        <input type="text" id="codeInp" class="code-inp" aria-label="Код підписки" placeholder="Код підписки" />
         <button type="button" class="btn-act" id="btnAct">Активувати</button>
       </div>
       <div id="actMsg" style="font-size:13px;margin-top:10px;font-weight:600;color:var(--moss);"></div>
